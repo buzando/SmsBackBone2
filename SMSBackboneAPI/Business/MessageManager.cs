@@ -114,7 +114,10 @@ namespace Business
                             TemplateId = smsRequestDto.TemplateId,
                             ToNumber = result.phoneNumber,
                             UserId = smsRequestDto.UserID,
-                            IdBackBone = result.id
+                            IdBackBone = result.id,
+                            RoomId = smsRequestDto.Room,
+                            Concatenated = smsRequestDto.Concatenate,
+                            SpecialCharacters = smsRequestDto.SpecialCharacter
                         };
 
                         context.TestMessage.Add(testMessage);

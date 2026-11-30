@@ -480,7 +480,8 @@ namespace Business
                                         SentAt = DateTime.Now,
                                         Status = message.status.ToString(),
                                         ResponseMessage = null,
-                                        State = estado
+                                        State = estado,
+                                        FullMessage = message.text
                                     });
 
                                     if (actualrooms != null)

@@ -130,10 +130,13 @@ const Templates = () => {
 
 
     const resetTemplateForm = () => {
+        setIdEdit(false);
         setIsEditingTemplate(false);
         setTemplateToEdit(null);
         setTemplateName('');
         setMensaje('');
+        setMensajeConcatenado(false);
+        setCaracterEspecial(false);
     };
 
 
@@ -1027,7 +1030,7 @@ const Templates = () => {
                         borderRadius: 2,
                         p: 3,
                         position: "absolute",
-                        top: "10%",
+                        top: "8%",
                         left: "35%",
                         outline: 'none',
                     }}
@@ -1151,17 +1154,19 @@ const Templates = () => {
                                 setEditMessage(value);
                             }}
                             mensajeConcatenado={mensajeConcatenado}
+                            caracterEspecial={caracterEspecial}
                         />
                     ) : (
                         <DynamicMessageEditor
                             initialMessage={mensaje}
                             onChange={handleMessageChange}
                             mensajeConcatenado={mensajeConcatenado}
+                            caracterEspecial={caracterEspecial}
                         />
 
                     )}
 
-                    <Box position={'absolute'} marginLeft={'542px'} marginTop={'-210px'}>
+                    {/* <Box position={'absolute'} marginLeft={'542px'} marginTop={'-210px'}>
                         <Tooltip
                             title={
                                 <Box
@@ -1172,7 +1177,7 @@ const Templates = () => {
                                         padding: "8px 12px",
                                         fontFamily: "Poppins",
                                         fontSize: "14px",
-                                        color: "#574B4F",
+                                        color: "#4C5961",
                                         whiteSpace: "pre-line",
                                         transform: "translate(-10px, -22px)",
                                         borderColor: "#00131F3D",
@@ -1217,7 +1222,7 @@ const Templates = () => {
                                 />
                             </IconButton>
                         </Tooltip>
-                    </Box>
+                    </Box> */}
 
                     <Box
                         sx={{
@@ -1254,16 +1259,16 @@ const Templates = () => {
                         >
                             VISTA PREVIA
                         </Box>
-
                     </Box>
+
                     <Box sx={{ display: 'flex', alignItems: 'flex-Start', alignSelf: 'stretch', flexDirection: 'column', gap: '6px' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <Checkbox checked={mensajeConcatenado} onChange={(event) => setMensajeConcatenado(event.target.checked)}
                                 icon={
-                                    <img src={CheckboxDefault} alt="UnChecked" style={{ width: 18, height: 18, marginRight: '0px' }} />
+                                    <img src={CheckboxDefault} alt="UnChecked" style={{ width: 20, height: 20 }} />
                                 }
                                 checkedIcon={
-                                    <img src={CheckboxSelect} alt="Checked" style={{ width: 22, height: 21, marginLeft: '-2px', marginRight: '-2px' }} />
+                                    <img src={CheckboxSelect} alt="Checked" style={{ width: 20, height: 20 }} />
                                 }
                                 sx={{
                                     p: 0.5,
@@ -1271,9 +1276,10 @@ const Templates = () => {
                                     "&.Mui-checked": { color: "#8F4D63" },
                                 }}
                             />
-                            <Typography className='templates-text'>
+                            <Typography className='templates-text' sx={{ color: mensajeConcatenado ? '#8F4D63' : '#574B4F' }}>
                                 Mensaje concatenado
                             </Typography>
+
                             <Tooltip
                                 title={
                                     <Box className='templates-tooltip-one'>
@@ -1298,14 +1304,15 @@ const Templates = () => {
                             >
                                 <img src={infoicon} alt={"info"} style={{ width: 24, height: 24 }} />
                             </Tooltip>
+
                         </Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <Checkbox checked={caracterEspecial} onChange={(event) => setCaracterEspecial(event.target.checked)}
                                 icon={
-                                    <img src={CheckboxDefault} alt="UnChecked" style={{ width: 18, height: 18, marginRight: '0px' }} />
+                                    <img src={CheckboxDefault} alt="UnChecked" style={{ width: 20, height: 20, }} />
                                 }
                                 checkedIcon={
-                                    <img src={CheckboxSelect} alt="Checked" style={{ width: 22, height: 21, marginLeft: '-2px', marginRight: '-2px' }} />
+                                    <img src={CheckboxSelect} alt="Checked" style={{ width: 20, height: 20 }} />
                                 }
                                 sx={{
                                     p: 0.5,
@@ -1313,7 +1320,7 @@ const Templates = () => {
                                     "&.Mui-checked": { color: "#8F4D63" },
                                 }}
                             />
-                            <Typography className='templates-text'>
+                            <Typography className='templates-text' sx={{ color: caracterEspecial ? '#8F4D63' : '#574B4F' }}>
                                 Caracteres especiales
                             </Typography>
                             <Tooltip
@@ -1341,7 +1348,6 @@ const Templates = () => {
                                 <img src={infoicon} alt={"info"} style={{ width: 24, height: 24 }} />
                             </Tooltip>
                         </Box>
-
                     </Box>
 
                     <Divider sx={{ width: 'calc(100% + 49px)', marginLeft: '-24px', mb: 2, mt: 3 }} />
@@ -1389,9 +1395,14 @@ const Templates = () => {
                     <Box sx={{
                         backgroundColor: '#F2EBEDCC', borderRadius: 2, padding: 2, width: '508px', height: '300px',
 
-                        border: " 2px solid #C6BFC299",
+                        border: " 2px solid #C6BFC299", maxHeight: '300px',
                     }}>
-                        <Typography fontSize="15px" color="#3A3A3A" fontFamily="Poppins" fontWeight="500">
+                        <Typography fontSize="15px" color="#3A3A3A" fontFamily="Poppins" fontWeight="500"
+                            sx={{
+                                whiteSpace: 'pre-wrap',
+                                overflowWrap: 'anywhere',
+                                wordBreak: 'break-word',
+                            }}>
                             {getProcessedMessage()}
                         </Typography>
                     </Box>
@@ -1412,8 +1423,8 @@ const Templates = () => {
                     elevation: 3,
                     sx: {
                         borderRadius: 2,
-                        mt: -0.5,
-                        ml: -9,
+                        mt: -1.6,
+                        ml: -6.7,
                         minWidth: 160,
                         boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.1)',
                         '& .MuiMenuItem-root': {
@@ -1425,7 +1436,7 @@ const Templates = () => {
                     }
                 }}
             >
-                <MenuItem disabled={!canCreateEditTemplates || hasAssignedCampaigns} onClick={() => canCreateEditTemplates && !hasAssignedCampaigns && handleOpenEditTemplate(selectedTemplate!)}
+                <MenuItem disabled={!canCreateEditTemplates || hasAssignedCampaigns} onClick={() => { handleMenuClose(); handleOpenEditTemplate(selectedTemplate!); }}
                     sx={{
                         fontFamily: 'Poppins',
                         fontSize: '14px',

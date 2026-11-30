@@ -1,15 +1,18 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, Tooltip, IconButton } from '@mui/material';
 import Buttonicon from './MainButtonIcon';
 import IconCloseRedN from "../../assets/IconCloseRedN.svg";
+import infoicon from '../../assets/Icon-info.svg';
+import redInfoIconOne from '../../assets/redInfoIconOne.svg';
 
 interface Props {
   onChange?: (text: string) => void;
   initialMessage?: string;
   mensajeConcatenado?: boolean;
+  caracterEspecial?: boolean;
 }
 
-const MAX_CHARACTERS = 160;
+//const maxCharactersRef.current = 160; borrao temporalmente
 const MAX_CHIPS = 7;
 const VARIABLE_PLACEHOLDER = 'Variable';
 
@@ -33,11 +36,28 @@ const CHIP_STYLES = {
   selectedShadow: '0px 0px 12px #C17D91',
 };
 
-const ALLOWED_EDITOR_WHITELIST = /^[a-zA-Z0-9.,:\/$\s{}]+$/;
-const CLEAN_EDITOR = /[^\p{L}0-9\.,:\/\$\s{}]/gu;
+//const ALLOWED_EDITOR_WHITELIST = /^[a-zA-Z0-9.,:\/$\s{}]+$/;
+//const CLEAN_EDITOR = /[^\p{L}0-9\.,:\/\$\s{}]/gu;
 const ALLOWED_VAR = /[^A-Za-z0-9_]/g;
 
-const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensajeConcatenado = false }) => {
+
+const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensajeConcatenado = false, caracterEspecial = false }) => {
+
+  const maxCharacters = caracterEspecial
+    ? (mensajeConcatenado ? 201 : 70)
+    : (mensajeConcatenado ? 459 : 160);
+
+  const maxCharactersRef = useRef(maxCharacters);
+  maxCharactersRef.current = maxCharacters;
+
+  const allowedEditorRegex = caracterEspecial
+    ? /^[\p{L}0-9(){}\[\]\/\\\-_.:;"!¡?¿@+−×÷=≠<>%$&\s]+$/u
+    : /^[a-zA-Z0-9.,:\/$\s{}]+$/;
+
+  const cleanEditorRegex = caracterEspecial
+    ? /[^\p{L}0-9(){}\[\]\/\\\-_.:;"!¡?¿@+−×÷=≠<>%$&\s]/gu
+    : /[^a-zA-Z0-9.,:\/$\s{}]/g;
+
   const editorRef = useRef<HTMLDivElement>(null);
   const savedSelection = useRef<Range | null>(null);
   const didInitFromInitial = useRef(false);
@@ -45,8 +65,11 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
   const [charCount, setCharCount] = useState(0);
   const [chipsCount, setChipsCount] = useState(0);
 
+  const [pasteExceededLimit, setPasteExceededLimit] = useState(false);
+
+
   function sanitizeEditor(text: string) {
-    return text.replace(CLEAN_EDITOR, '');
+    return text.replace(cleanEditorRegex, '');
   }
 
   function sanitizeVar(text: string) {
@@ -170,6 +193,93 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
     return count;
   }
 
+
+  function truncateEditorToLimit(maxCharacters: number) {
+    const editor = editorRef.current;
+
+    if (!editor) return;
+
+    let remaining = maxCharacters;
+
+    // Elimina únicamente los nodos posteriores al nodo indicado.
+    const removeFollowingSiblings = (node: Node) => {
+      let current: Node | null = node.nextSibling;
+
+      while (current) {
+        const next: Node | null = current.nextSibling;
+        current.parentNode?.removeChild(current);
+        current = next;
+      }
+    };
+
+    // Elimina el nodo indicado y todos los posteriores.
+    const removeFrom = (node: Node) => {
+      removeFollowingSiblings(node);
+      node.parentNode?.removeChild(node);
+    };
+
+    const nodes = Array.from(editor.childNodes);
+
+    for (const node of nodes) {
+
+      // Texto normal
+      if (node.nodeType === Node.TEXT_NODE) {
+        const text = node.textContent || '';
+
+        if (text.length > remaining) {
+          // Conservamos el nodo y recortamos su contenido.
+          node.textContent = text.slice(0, remaining);
+
+          // Eliminamos únicamente lo que viene después.
+          removeFollowingSiblings(node);
+          break;
+        }
+
+        remaining -= text.length;
+        continue;
+      }
+
+      // Elementos HTML
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const element = node as HTMLElement;
+
+        // Chip o variable
+        if (element.getAttribute('data-chip') === 'true') {
+          const center = element.querySelector(
+            '[data-chip-text]'
+          ) as HTMLElement | null;
+
+          const inner = sanitizeVar(
+            (center?.textContent || VARIABLE_PLACEHOLDER).trim()
+          );
+
+          const chipLength = `{${inner}}`.length;
+
+          // Si el chip no cabe, se elimina junto con lo posterior.
+          if (chipLength > remaining) {
+            removeFrom(node);
+            break;
+          }
+
+          remaining -= chipLength;
+          continue;
+        }
+
+        // Cualquier otro elemento
+        const text = element.textContent || '';
+
+        if (text.length > remaining) {
+          element.textContent = text.slice(0, remaining);
+          removeFollowingSiblings(node);
+          break;
+        }
+
+        remaining -= text.length;
+      }
+    }
+  }
+
+
   function updateRawMessage() {
     if (!editorRef.current) return;
 
@@ -206,7 +316,7 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
       }
     });
 
-    setCharCount(Math.min(count, MAX_CHARACTERS));
+    setCharCount(Math.min(count, maxCharactersRef.current));
     onChange?.(finalText);
   }
 
@@ -392,7 +502,7 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
 
       if (!isInsert) return;
 
-      const remaining = MAX_CHARACTERS - getSerializedLength();
+      const remaining = maxCharactersRef.current - getSerializedLength();
 
       if (remaining <= 0) {
         ev.preventDefault();
@@ -419,7 +529,7 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
       ev.stopPropagation();
 
       const text = ev.clipboardData?.getData('text/plain') || '';
-      const remaining = MAX_CHARACTERS - getSerializedLength();
+      const remaining = maxCharactersRef.current - getSerializedLength();
 
       if (remaining <= 0) return;
 
@@ -446,7 +556,7 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
         sel?.addRange(range);
       }
 
-      if (getSerializedLength() > MAX_CHARACTERS) {
+      if (getSerializedLength() > maxCharactersRef.current) {
         document.execCommand('undo');
       }
 
@@ -470,7 +580,7 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
     if (!editorRef.current) return;
 
     const chipSerializedLength = `{${VARIABLE_PLACEHOLDER}}`.length + 2;
-    const remaining = MAX_CHARACTERS - getSerializedLength();
+    const remaining = maxCharactersRef.current - getSerializedLength();
 
     if (remaining < chipSerializedLength) {
       return;
@@ -576,7 +686,7 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
     const pushText = (text: string) => {
       if (!text) return;
 
-      const remaining = MAX_CHARACTERS - total;
+      const remaining = maxCharactersRef.current - total;
 
       if (remaining <= 0) return;
 
@@ -586,13 +696,13 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
       total += slice.length;
     };
 
-    while ((match = token.exec(msg)) && total < MAX_CHARACTERS) {
+    while ((match = token.exec(msg)) && total < maxCharactersRef.current) {
       pushText(msg.slice(i, match.index));
       i = token.lastIndex;
 
       const name = match[1] || VARIABLE_PLACEHOLDER;
       const plain = `{${sanitizeVar(name)}}`;
-      const remaining = MAX_CHARACTERS - total;
+      const remaining = maxCharactersRef.current - total;
 
       if (chips < MAX_CHIPS && plain.length + 2 <= remaining) {
         editor.appendChild(document.createTextNode('\u00A0'));
@@ -608,7 +718,7 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
 
     pushText(msg.slice(i));
 
-    setCharCount(Math.min(total, MAX_CHARACTERS));
+    setCharCount(Math.min(total, maxCharactersRef.current));
     updateRawMessage();
 
     requestAnimationFrame(() => {
@@ -629,6 +739,43 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
     didInitFromInitial.current = true;
   }, [initialMessage]);
 
+  useEffect(() => {
+    if (!editorRef.current) return;
+
+    truncateEditorToLimit(maxCharactersRef.current);
+    updateRawMessage();
+
+  }, [mensajeConcatenado, caracterEspecial]);
+
+  useEffect(() => {
+    if (caracterEspecial) return;
+
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    Array.from(editor.childNodes).forEach((node) => {
+
+      // Limpiar texto normal
+      if (node.nodeType === Node.TEXT_NODE) {
+        node.textContent = sanitizeEditor(node.textContent || '');
+        return;
+      }
+
+      // No modificar los chips de variables
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const element = node as HTMLElement;
+
+        if (element.getAttribute('data-chip') === 'true') {
+          return;
+        }
+
+        element.textContent = sanitizeEditor(element.textContent || '');
+      }
+    });
+
+    updateRawMessage();
+
+  }, [caracterEspecial]);
   return (
     <Box>
       <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
@@ -640,146 +787,273 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
         />
       </Box>
 
-      <Box
-        ref={editorRef}
-        contentEditable
-        suppressContentEditableWarning
-        onBlur={updateRawMessage}
-        onKeyUp={() => {
-          const sel = window.getSelection();
+      <Box sx={{
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'stretch',
+        padding: '8px 12px 16px 12px',
+        width: '100%',
+        border: '1px solid #9B9295',
+        minHeight: '180px',
+        borderRadius: '6px', gap: '2px'
+      }}>
+        <Box
+          ref={editorRef}
+          contentEditable
+          suppressContentEditableWarning
+          onBlur={updateRawMessage}
+          onKeyUp={() => {
+            const sel = window.getSelection();
 
-          if (sel && sel.rangeCount > 0) {
-            savedSelection.current = sel.getRangeAt(0).cloneRange();
-          }
-        }}
-        onMouseUp={() => {
-          const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0) {
+              savedSelection.current = sel.getRangeAt(0).cloneRange();
+            }
+          }}
+          onMouseUp={() => {
+            const sel = window.getSelection();
 
-          if (sel && sel.rangeCount > 0) {
-            savedSelection.current = sel.getRangeAt(0).cloneRange();
-          }
-        }}
-        onKeyDown={(e) => {
-          const controlKeys = new Set([
-            'Backspace',
-            'Delete',
-            'ArrowLeft',
-            'ArrowRight',
-            'ArrowUp',
-            'ArrowDown',
-            'Home',
-            'End',
-            'Tab',
-            'Escape',
-            'Enter',
-          ]);
+            if (sel && sel.rangeCount > 0) {
+              savedSelection.current = sel.getRangeAt(0).cloneRange();
+            }
+          }}
+          onKeyDown={(e) => {
+            setPasteExceededLimit(false);
+            const controlKeys = new Set([
+              'Backspace',
+              'Delete',
+              'ArrowLeft',
+              'ArrowRight',
+              'ArrowUp',
+              'ArrowDown',
+              'Home',
+              'End',
+              'Tab',
+              'Escape',
+              'Enter',
+            ]);
 
-          if (
-            controlKeys.has(e.key) ||
-            e.ctrlKey ||
-            e.metaKey ||
-            e.altKey
-          ) {
-            return;
-          }
+            if (
+              controlKeys.has(e.key) ||
+              e.ctrlKey ||
+              e.metaKey ||
+              e.altKey
+            ) {
+              return;
+            }
 
-          if (e.key.length === 1) {
-            const candidate = e.key;
+            if (e.key.length === 1) {
+              const candidate = e.key;
 
-            if (!ALLOWED_EDITOR_WHITELIST.test(candidate)) {
+              if (!allowedEditorRegex.test(candidate)) {
+                e.preventDefault();
+                return;
+              }
+            }
+
+            const remaining = maxCharactersRef.current - getSerializedLength();
+
+            if (remaining <= 0) {
+              e.preventDefault();
+            }
+          }}
+          onBeforeInput={(e) => {
+            const nativeEvent = (e as any).nativeEvent;
+            const isInsert = nativeEvent?.inputType?.startsWith('insert');
+            const data: string | null = nativeEvent?.data ?? null;
+
+            if (!isInsert) return;
+
+            const remaining = maxCharactersRef.current - getSerializedLength();
+
+            if (remaining <= 0) {
               e.preventDefault();
               return;
             }
-          }
 
-          const remaining = MAX_CHARACTERS - getSerializedLength();
+            if (data !== null) {
+              if (!allowedEditorRegex.test(data)) {
+                e.preventDefault();
 
-          if (remaining <= 0) {
-            e.preventDefault();
-          }
-        }}
-        onBeforeInput={(e) => {
-          const nativeEvent = (e as any).nativeEvent;
-          const isInsert = nativeEvent?.inputType?.startsWith('insert');
-          const data: string | null = nativeEvent?.data ?? null;
+                const clean = sanitizeEditor(data).slice(0, remaining);
 
-          if (!isInsert) return;
+                if (clean) {
+                  document.execCommand('insertText', false, clean);
+                }
 
-          const remaining = MAX_CHARACTERS - getSerializedLength();
-
-          if (remaining <= 0) {
-            e.preventDefault();
-            return;
-          }
-
-          if (data !== null) {
-            if (!ALLOWED_EDITOR_WHITELIST.test(data)) {
-              e.preventDefault();
-
-              const clean = sanitizeEditor(data).slice(0, remaining);
-
-              if (clean) {
-                document.execCommand('insertText', false, clean);
+                return;
               }
 
+              if (data.length > remaining) {
+                e.preventDefault();
+                document.execCommand('insertText', false, data.slice(0, remaining));
+              }
+            }
+          }}
+          onPaste={(e) => {
+            e.preventDefault();
+
+            const text = e.clipboardData.getData('text/plain') || '';
+            const remaining = maxCharactersRef.current - getSerializedLength();
+
+            if (remaining <= 0) {
+              setPasteExceededLimit(text.length > 0);
               return;
             }
 
-            if (data.length > remaining) {
-              e.preventDefault();
-              document.execCommand('insertText', false, data.slice(0, remaining));
+            const clean = sanitizeEditor(text);
+
+            // Detectar si el texto pegado supera el espacio disponible.
+            setPasteExceededLimit(clean.length > remaining);
+
+            const truncatedText = clean.slice(0, remaining);
+
+            if (truncatedText) {
+              document.execCommand('insertText', false, truncatedText);
             }
-          }
-        }}
-        onPaste={(e) => {
-          e.preventDefault();
+          }}
+          onInput={() => {
+            if (getSerializedLength() > maxCharactersRef.current) {
+              document.execCommand('undo');
+            }
 
-          const text = e.clipboardData.getData('text/plain') || '';
-          const remaining = MAX_CHARACTERS - getSerializedLength();
-
-          if (remaining <= 0) return;
-
-          const clean = sanitizeEditor(text).slice(0, remaining);
-
-          if (clean) {
-            document.execCommand('insertText', false, clean);
-          }
-        }}
-        onInput={() => {
-          if (getSerializedLength() > MAX_CHARACTERS) {
-            document.execCommand('undo');
-          }
-
-          updateRawMessage();
-        }}
-        sx={{
-          direction: 'ltr',
-          unicodeBidi: 'plaintext',
-          position: 'relative',
-          border: '1px solid #ccc',
-          borderRadius: 2,
-          display: 'block',
-          minHeight: '180px',
-          px: 2,
-          py: 1.5,
-          fontFamily: 'Poppins',
-          fontSize: '14px',
-          backgroundColor: '#fff',
-          whiteSpace: 'pre-wrap',
-          wordBreak: 'break-word',
-          outline: 'none',
-          paddingRight: '38px',
-          '&:empty::before': {
-            content: '"Escriba aquí su mensaje"',
-            color: '#999',
-            opacity: 0.7,
-            position: 'absolute',
-            pointerEvents: 'none',
+            updateRawMessage();
+          }}
+          sx={{
+            direction: 'ltr',
+            unicodeBidi: 'plaintext',
+            position: 'relative',
+            display: 'block',
+            minHeight: '170px',
             fontFamily: 'Poppins',
             fontSize: '14px',
-          },
-        }}
-      />
+            width: '500px',
+            lineHeight: 'normal',
+            whiteSpace: 'pre-wrap',
+            wordBreak: 'break-word',
+            outline: 'none',
+            maxHeight: '200px',
+            overflowY: 'auto',
+            '&:empty::before': {
+              content: '"Escriba aquí su mensaje"',
+              color: '#999999',
+              opacity: 0.7,
+              position: 'absolute',
+              pointerEvents: 'none',
+              fontFamily: 'Poppins',
+              fontSize: '14px',
+            },
+          }}
+        />
+        {!caracterEspecial ? (
+          <Tooltip
+            title={
+              <Box
+                sx={{
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: "8px",
+                  boxShadow: "0px 4px 10px rgba(0, 0, 0, 0.1)",
+                  padding: "8px 12px",
+                  fontFamily: "Poppins",
+                  fontSize: "14px",
+                  color: "#4C5961",
+                  whiteSpace: "pre-line",
+                  transform: "translate(-10px, -22px)",
+                  borderColor: "#00131F3D",
+                  borderStyle: "solid",
+                  borderWidth: "1px",
+                }}
+              >
+                <>
+                  • Máximo 7 variables.
+                  <br />
+                  • No se aceptan caracteres
+                  <br />
+                  especiales, excepto:
+                  <br />
+                  números, punto (.), coma (,),
+                  <br />
+                  símbolo de dinero ($), dos
+                  <br />
+                  puntos (:) y diagonal (/).
+                </>
+              </Box>
+            }
+            placement="bottom-end"
+            componentsProps={{
+              tooltip: {
+                sx: {
+                  backgroundColor: "transparent",
+                  padding: 0,
+
+                },
+              },
+            }}
+          >
+            <img
+              src={charCount >= maxCharactersRef.current ? redInfoIconOne : infoicon}
+              alt={charCount >= maxCharactersRef.current ? "error" : "info"}
+              style={{ width: 24, height: 24 }}
+            />
+
+          </Tooltip>
+        ) : (
+          <Tooltip
+            title={
+              <Box
+                sx={{
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: "8px",
+                  boxShadow: "0px 4px 10px rgba(0, 0, 0, 0.1)",
+                  padding: "8px 12px",
+                  fontFamily: "Poppins",
+                  fontSize: "14px",
+                  color: "#4C5961",
+                  whiteSpace: "pre-line",
+                  transform: "translate(-10px, -22px)",
+                  borderColor: "#00131F3D",
+                  borderStyle: "solid",
+                  borderWidth: "1px",
+                }}
+              >
+                <>
+                  • Máximo 7 variables.
+                  <br />
+                  • Caracteres permitidos:
+                  <br />
+                  Letras (con tilde y ñ),
+                  <br />
+                  números y exclusivamente
+                  <br />
+                  los siguientes símbolos:
+                  <br />
+                  (), [], {"{}"}, /, \, -, _, ., :, ;, "", !,
+                  <br />
+                  ¡, ?, ¿, @, +, −, ×, ÷, =, ≠, &lt;, &gt; y
+                  <br />
+                  %, $, &amp;.
+                </>
+              </Box>
+            }
+            placement="bottom-end"
+            componentsProps={{
+              tooltip: {
+                sx: {
+                  backgroundColor: "transparent",
+                  padding: 0,
+
+                },
+              },
+            }}
+          >
+            <img
+              src={charCount >= maxCharactersRef.current ? redInfoIconOne : infoicon}
+              alt={charCount >= maxCharactersRef.current ? "error" : "info"}
+              style={{ width: 24, height: 24 }}
+            />
+
+          </Tooltip>
+        )}
+      </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '8px' }}>
         <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3px', justifyContent: 'space-between', width: '100%' }}>
           <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3px', mt: 1 }}>
@@ -787,13 +1061,13 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
               variant="caption"
               sx={{
                 fontFamily: 'Poppins',
-                color: '#9E9E9E',
+                color: charCount >= maxCharactersRef.current ? '#8F4D63' : charCount > 0 ? '#8F4D63' : '#9E9E9E',
               }}
             >
-              {charCount}/{MAX_CHARACTERS}
+              {charCount}/{maxCharactersRef.current}
             </Typography>
 
-            {!mensajeConcatenado && (
+            {!mensajeConcatenado && charCount === 0 && (
               <Typography
                 variant="caption"
                 sx={{
@@ -805,23 +1079,46 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
               </Typography>
             )}
 
-            {/* <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC', ml: 1 }}>
-              <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal' }}>
-                Límite de caracteres alcanzado.
-              </Typography>
-            </Box> */}
+            {!mensajeConcatenado && charCount >= maxCharactersRef.current && (
+              <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC', ml: 1 }}>
+                <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal' }}>
+                  Se alcanzó el límite de caracteres, active concatenación.
+                </Typography>
+              </Box>)}
+
+            {mensajeConcatenado &&
+              charCount >= maxCharactersRef.current &&
+              !pasteExceededLimit && (
+                <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC', ml: 1 }}>
+                  <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal' }}>
+                    Límite de caracteres excedido.
+                  </Typography>
+                </Box>
+              )}
           </Box>
+
           {mensajeConcatenado && (
-            <Typography sx={{ fontFamily: 'Poppins', color: '#8F4D63', fontSize: '12px', fontWeight: 400, lineHeight: 'normal', textAlign: 'right' }}>
-              Mensajes concatenados: 3/3
+            <Typography sx={{
+              fontFamily: 'Poppins', fontSize: '12px', fontWeight: 400, lineHeight: 'normal', textAlign: 'right',
+              color: charCount >= maxCharactersRef.current ? '#8F4D63' : charCount > 0 ? '#8F4D63' : '#9E9E9E',
+            }}>
+              Mensajes concatenados: {
+                Math.min(
+                  Math.ceil(charCount / (caracterEspecial ? 67 : 153)),
+                  3
+                )
+              }/3
             </Typography>
           )}
         </Box>
-        {/* <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC' }}>
-          <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal' }}>
-            Límite de caracteres excedido. El texto pegado fue truncado.
-          </Typography>
-        </Box> */}
+
+        {mensajeConcatenado && pasteExceededLimit && (
+          <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC' }}>
+            <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal' }}>
+              Límite de caracteres excedido. El texto pegado fue truncado.
+            </Typography>
+          </Box>)}
+
       </Box>
     </Box>
   );

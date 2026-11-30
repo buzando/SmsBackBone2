@@ -21,8 +21,6 @@ gap: 10px !important;
 border-radius: 5px 5px 8px 8px;
 border: 1px solid var(--GRIS-200, #CCCFD2);
 background: var(--FONDO-BG-DROPDOWN-CONFIG, #FFF);
-
-/* Shadow-tooltip-down */
 box-shadow: 0 8px 16px 0 var(--gris-98016, rgba(0, 19, 31, 0.16));
 }
 
@@ -35,6 +33,31 @@ box-shadow: 0 8px 16px 0 var(--gris-98016, rgba(0, 19, 31, 0.16));
     font-weight: 500 !important;
     line-height: 22px !important;
     white-space: nowrap !important;
+}
+
+.templates-tooltip-tree {
+    display: flex;
+    width: 240px !important;
+    max-width: 240px !important;
+    padding: 16px;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    border-radius: 5px 5px 8px 8px;
+    border: 1px solid var(--GRIS-200, #CCCFD2);
+    background: var(--FONDO-BG-DROPDOWN-CONFIG, #FFF);
+
+    /* Shadow-tooltip-down */
+    box-shadow: 0 8px 16px 0 var(--gris-98016, rgba(0, 19, 31, 0.16));
+}
+
+.templates-tooltip-four {
+    color: var(--COLORS-GRIS-4C5961, var(--GRIS-910, #4C5961));
+    font-family: 'Poppins', sans-serif !important;
+    font-size: 14px !important;
+    font-style: normal;
+    font-weight: 500;
+    line-height: normal;
 }
 
 
@@ -55,3 +78,129 @@ font-weight: 500;
 line-height: normal;
 }
 
+/* TestSMS */
+
+.templates-test-box {
+display: flex;
+align-items: flex-start;
+gap: 37px;
+align-self: stretch;
+}
+
+.templates-test-box-one  {
+display: flex;
+height: 180px;
+flex-direction: column;
+align-items: flex-start;
+gap: 6px;
+}
+
+.templates-type-box {
+display: flex;
+padding: 16px 12px;
+justify-content: space-between;
+align-items: flex-start;
+flex: 1 0 0;
+align-self: stretch;
+border-radius: 6px;
+border: 1px solid var(--Paleta-Morado-9B9295, #9B9295);
+background: var(--Paleta-Blanco-FFFFFF, #FFF);
+}
+
+.templates-type-box-text .MuiInputBase-input {
+font-family: 'Poppins', sans-serif !important;
+font-size: 14px;
+font-style: normal !important;
+font-weight: 400;
+line-height: 21px !important;
+letter-spacing: 0.15px;
+}
+
+.templates-message-text {
+color: #9E9E9E !important;
+font-family: 'Poppins', sans-serif !important;
+font-size: 12px !important;
+font-style: normal;
+font-weight: 400;
+line-height: 19.92px !important;
+letter-spacing: 0.4px !important;
+}
+
+.templates-test-box-two {
+display: flex;
+width: 294px;
+flex-direction: column;
+align-items: flex-start;
+gap: 45px;
+}
+
+.templates-test-options {
+display: flex;
+width: 244px;
+flex-direction: column;
+align-items: flex-start;
+gap: 8px;
+}
+
+.templates-test-buttons {
+display: flex;
+justify-content: center;
+align-items: flex-start;
+gap: 24px;
+}
+
+.templates-test-select-temp {
+display: flex;
+height: 40px;
+padding: 7px 14px !important;
+font-family: 'Poppins', sans-serif !important;
+justify-content: space-between;
+align-items: center;
+align-self: stretch;
+border-radius: 8px !important;
+border: 1px solid var(--Paleta-Morado-9B9295, #9B9295) !important;
+background: var(--Paleta-Blanco-FFFFFF, #FFF);
+}
+
+
+/* Campaign */
+
+.templates-camp-main-box {
+display: flex;
+height: 130px;
+padding: 16px 12px;
+align-items: flex-start;
+align-self: stretch;
+border-radius: 6px;
+border: 1px solid var(--Paleta-Morado-9B9295, #9B9295);
+background: var(--Paleta-Blanco-FFFFFF, #FFF);
+}
+
+.templates-camp-text {
+color: var(--Paleta-Gris-574B4F, #574B4F);
+font-family: 'Poppins', sans-serif !important;
+font-size: 18px;
+font-style: normal;
+font-weight: 500;
+line-height: 18px;
+}
+
+.templates-camp-preview {
+display: flex;
+width: 744px;
+padding: 8px 16px !important;
+align-items: center;
+gap: 12px;
+border-radius: 4px;
+border: 1px solid var(--Paleta-Morado-833A53, #833A53);
+background: var(--Paleta-Gris-F8F8F8, #F8F8F8);
+}
+
+.templates-camp-preview-text {
+color: var(--Paleta-Morado-833A53, #833A53);
+font-family: 'Poppins', sans-serif !important;
+font-size: 12px !important;
+font-style: normal;
+font-weight: 500;
+line-height: normal;
+}

@@ -77,6 +77,8 @@ namespace Business
                                         ReceivedAt = reader.GetDateTime(reader.GetOrdinal("ReceivedAt")),
                                         Cost = reader.GetString(reader.GetOrdinal("Cost")),
                                         Type = reader.GetString(reader.GetOrdinal("Type")),
+                                        Concatenated = reader.GetBoolean(reader.GetOrdinal("Concatenated")),
+                                        CantidadCaracteres = reader.IsDBNull(reader.GetOrdinal("CantidadCaracteres")) ? null : reader.GetInt32(reader.GetOrdinal("CantidadCaracteres")),
                                     });
                                 }
 
@@ -97,6 +99,8 @@ namespace Business
                                         ReceivedAt = reader.GetDateTime(reader.GetOrdinal("ReceivedAt")),
                                         Cost = reader.GetString(reader.GetOrdinal("Cost")),
                                         Type = reader.GetString(reader.GetOrdinal("Type")),
+                                        Concatenated = reader.GetBoolean(reader.GetOrdinal("Concatenated")),
+                                        CantidadCaracteres = reader.IsDBNull(reader.GetOrdinal("CantidadCaracteres")) ? null : reader.GetInt32(reader.GetOrdinal("CantidadCaracteres")),
                                     });
                                 }
                             }

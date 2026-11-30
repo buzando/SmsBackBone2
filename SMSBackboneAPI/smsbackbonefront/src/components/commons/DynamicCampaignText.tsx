@@ -1,15 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Box, Typography, Button, Modal, IconButton, Tooltip } from '@mui/material';
+import { Box, Typography, Button, Modal, IconButton, Tooltip, Divider } from '@mui/material';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import SecondaryButton from './SecondaryButton';
 import infoicon from '../../assets/Icon-info.svg';
 import IconCloseRedN from "../../assets/IconCloseRedN.svg";
+import './CSS/Templates.css';
+import IconCloseModal from "../../assets/IconCloseModal.svg";
+import redInfoIconOne from '../../assets/redInfoIconOne.svg';
 
 interface Props {
   variables: string[];
   value: string;
   onChange: (value: string) => void;
   allowConcatenation: boolean;
+  allowSpecialCharacters: boolean;
   onPreview?: (value: string) => void;
   sampleData?: Record<string, string>;
 }
@@ -27,22 +31,46 @@ const DynamicCampaignText: React.FC<Props> = ({
   value,
   onChange,
   allowConcatenation = false,
+  allowSpecialCharacters = false,
   onPreview,
   sampleData,
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const isSyncingRef = useRef(false);
+  const isComposingRef = useRef(false);
 
-  const [isLimitExceeded, setIsLimitExceeded] = useState(false);
   const [openPreview, setOpenPreview] = useState(false);
   const [previewMessage, setPreviewMessage] = useState('');
+  const [isTypingLimitExceeded, setIsTypingLimitExceeded] = useState(false);
+  const [isPasteLimitExceeded, setIsPasteLimitExceeded] = useState(false);
 
-  const maxLength = allowConcatenation ? 360 : 160;
+  const maxLength = allowSpecialCharacters
+    ? (allowConcatenation ? 201 : 70)
+    : (allowConcatenation ? 459 : 160);
 
-  // Solo letras, números, acentos, espacios, puntuación básica y {}
+  const previousMaxLengthRef = useRef(maxLength);
+  const previousAllowSpecialCharactersRef = useRef(allowSpecialCharacters);
+
+  const charactersPerMessage = allowSpecialCharacters ? 67 : 153;
+
+  const concatenatedMessages = Math.min(
+    Math.ceil(value.length / charactersPerMessage),
+    3
+  );
+
   const sanitizeText = (input: string) => {
-    return input.replace(
-      /[^0-9A-Za-zÜüÑñ .,;:!?()$\/\-{}\n\r]/g,
+    // Normalizar acentos para evitar caracteres Unicode descompuestos
+    const normalizedInput = input.normalize('NFC');
+
+    if (allowSpecialCharacters) {
+      return normalizedInput.replace(
+        /[^\p{L}\p{M}0-9\s()[\]{}\/\\\-_.:;'"!¡?¿@+−×÷=≠<>%$&]/gu,
+        ''
+      );
+    }
+
+    return normalizedInput.replace(
+      /[^A-Za-z0-9\s.,$:\/]/g,
       ''
     );
   };
@@ -92,89 +120,8 @@ const DynamicCampaignText: React.FC<Props> = ({
     right.contentEditable = 'false';
 
     textWrapper.append(left, labelNode, right);
-
-    // const closeWrapper = document.createElement('span');
-    // closeWrapper.contentEditable = 'false';
-    // closeWrapper.style.width = '18px';
-    // closeWrapper.style.minWidth = '18px';
-    // closeWrapper.style.height = '18px';
-    // closeWrapper.style.marginLeft = '8px';
-    // closeWrapper.style.display = 'inline-flex';
-    // closeWrapper.style.alignItems = 'center';
-    // closeWrapper.style.justifyContent = 'center';
-    // closeWrapper.style.cursor = 'pointer';
-    // closeWrapper.style.opacity = '0';
-    // closeWrapper.style.visibility = 'hidden';
-    // closeWrapper.style.pointerEvents = 'none';
-    // closeWrapper.style.transition = 'opacity 0.15s ease';
-    // closeWrapper.style.position = 'relative';
-    // closeWrapper.style.zIndex = '2';
-
-    // const closeIcon = document.createElement('img');
-    // closeIcon.src = IconCloseRedN;
-    // closeIcon.alt = 'Eliminar';
-    // closeIcon.draggable = false;
-    // closeIcon.contentEditable = 'false';
-    // closeIcon.style.width = '18px';
-    // closeIcon.style.height = '18px';
-    // closeIcon.style.pointerEvents = 'none';
-
-    // const removeChip = (e: MouseEvent) => {
-    //   e.preventDefault();
-    //   e.stopPropagation();
-
-    //   const previous = span.previousSibling;
-    //   const next = span.nextSibling;
-
-    //   span.remove();
-
-    //   // Limpia espacios invisibles alrededor
-    //   if (
-    //     previous?.nodeType === Node.TEXT_NODE &&
-    //     previous.textContent === '\u00A0'
-    //   ) {
-    //     previous.remove();
-    //   }
-
-    //   if (
-    //     next?.nodeType === Node.TEXT_NODE &&
-    //     next.textContent === '\u00A0'
-    //   ) {
-    //     next.remove();
-    //   }
-
-    //   updateRawText();
-    // };
-
-    // closeWrapper.addEventListener('mousedown', (e) => {
-    //   e.preventDefault();
-    //   e.stopPropagation();
-    // });
-
-    // closeWrapper.addEventListener('click', removeChip);
-
-    // closeWrapper.appendChild(closeIcon);
-    //span.append(textWrapper, closeWrapper);
     span.append(textWrapper);
 
-
-    // span.addEventListener('mouseenter', () => {
-    //   span.style.background = CHIP_STYLES.assignedHoverBg;
-    //   span.style.boxShadow = CHIP_STYLES.hoverShadow;
-
-    //   closeWrapper.style.opacity = '1';
-    //   closeWrapper.style.visibility = 'visible';
-    //   closeWrapper.style.pointerEvents = 'auto';
-    // });
-
-    // span.addEventListener('mouseleave', () => {
-    //   span.style.background = CHIP_STYLES.assignedDefaultBg;
-    //   span.style.boxShadow = 'none';
-
-    //   closeWrapper.style.opacity = '0';
-    //   closeWrapper.style.visibility = 'hidden';
-    //   closeWrapper.style.pointerEvents = 'none';
-    // });
     span.addEventListener('mouseenter', () => {
       span.style.background = CHIP_STYLES.assignedHoverBg;
       span.style.boxShadow = CHIP_STYLES.hoverShadow;
@@ -216,7 +163,46 @@ const DynamicCampaignText: React.FC<Props> = ({
     }
   };
 
-  const updateRawText = () => {
+
+  const trimMessageToLimit = (message: string, limit: number) => {
+    const tokens = message.match(/\{[^{}]*\}|[^{}]+/g) || [];
+
+    let result = '';
+    let currentLength = 0;
+
+    for (const token of tokens) {
+      // Los chips se conservan completos o se eliminan completos
+      const isVariable = /^\{[^{}]*\}$/.test(token);
+
+      if (isVariable) {
+        if (currentLength + token.length > limit) {
+          break;
+        }
+
+        result += token;
+        currentLength += token.length;
+        continue;
+      }
+
+      const remaining = limit - currentLength;
+
+      if (remaining <= 0) break;
+
+      const textToAdd = token.slice(0, remaining);
+
+      result += textToAdd;
+      currentLength += textToAdd.length;
+
+      if (textToAdd.length < token.length) {
+        break;
+      }
+    }
+
+    return result;
+  };
+
+
+  const updateRawText = (isTyping = false) => {
     if (!editorRef.current) return;
 
     const childNodes = Array.from(editorRef.current.childNodes);
@@ -224,7 +210,8 @@ const DynamicCampaignText: React.FC<Props> = ({
 
     childNodes.forEach((node) => {
       if (node.nodeType === Node.TEXT_NODE) {
-        text += node.textContent ?? '';
+        // Sanitizar únicamente el texto escrito
+        text += sanitizeText(node.textContent ?? '');
         return;
       }
 
@@ -232,23 +219,36 @@ const DynamicCampaignText: React.FC<Props> = ({
         const el = node as HTMLElement;
 
         if (el.getAttribute('contenteditable') === 'false') {
+          // Conservar las variables completas
           const variableName = el.dataset.value || '';
-
-          // Visualmente {{Variable}}, pero al back mandamos {Variable}
           text += `{${variableName}}`;
         }
       }
     });
 
-    const sanitized = sanitizeText(text);
-    const isExceeded = sanitized.length > maxLength;
+    setIsTypingLimitExceeded(
+      allowConcatenation && isTyping && text.length >= maxLength
+    );
 
-    setIsLimitExceeded(isExceeded);
-
-    if (!isExceeded) {
-      onChange(sanitized);
+    if (text.length < maxLength) {
+      setIsTypingLimitExceeded(false);
+      setIsPasteLimitExceeded(false);
     }
+
+    const limitedText = trimMessageToLimit(text, maxLength);
+
+    if (text !== limitedText || editorRef.current.innerText !== text) {
+      isSyncingRef.current = true;
+      onChange(limitedText);
+      renderVisualMessage(limitedText);
+      placeCaretAtEnd();
+      isSyncingRef.current = false;
+      return;
+    }
+
+    onChange(limitedText);
   };
+
 
   const placeCaretAtEnd = () => {
     if (!editorRef.current) return;
@@ -263,6 +263,7 @@ const DynamicCampaignText: React.FC<Props> = ({
     selection?.addRange(range);
   };
 
+
   const handleInsertVariable = (variable: string) => {
     if (!editorRef.current) return;
 
@@ -270,7 +271,23 @@ const DynamicCampaignText: React.FC<Props> = ({
     const chip = createChip(variable);
     const space = document.createTextNode('\u00A0');
 
+    // Validar que la variable no supere el límite
+    const currentText = value;
+    const variableText = `{${variable}}`;
+
     const selection = window.getSelection();
+    const selectedTextLength =
+      selection && !selection.isCollapsed
+        ? selection.toString().length
+        : 0;
+
+    const availableLength =
+      maxLength - (currentText.length - selectedTextLength);
+
+    if (variableText.length > availableLength) {
+      return;
+    }
+
     let range: Range;
 
     if (selection && selection.rangeCount > 0) {
@@ -311,6 +328,7 @@ const DynamicCampaignText: React.FC<Props> = ({
     updateRawText();
   };
 
+
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
 
@@ -325,36 +343,58 @@ const DynamicCampaignText: React.FC<Props> = ({
     e.preventDefault();
   };
 
-  const handleBeforeInput = (e: any) => {
-    const input = e.data;
+  const handleBeforeInput = (e: React.FormEvent<HTMLDivElement>) => {
+    const event = e.nativeEvent as InputEvent;
 
-    if (input && input.startsWith('{')) return;
-
-    const allowed = /^[0-9A-Za-zÜüÑñ .,;:!?()$\/\-]$/;
-
-    if (input && !allowed.test(input)) {
-      e.preventDefault();
+    if (
+      event.inputType.startsWith('delete') ||
+      event.inputType === 'historyUndo' ||
+      event.inputType === 'historyRedo'
+    ) {
+      setIsTypingLimitExceeded(false);
+      setIsPasteLimitExceeded(false);
       return;
     }
 
+    setIsPasteLimitExceeded(false);
+
+    const input = event.data;
+
+    if (!input || input.startsWith('{')) return;
+
     const selection = window.getSelection();
+
     const selectedTextLength =
       selection && !selection.isCollapsed
         ? selection.toString().length
         : 0;
 
-    const totalLength = value.length - selectedTextLength;
+    const resultingLength =
+      value.length - selectedTextLength + input.length;
 
-    if (totalLength >= maxLength) {
+    if (resultingLength > maxLength) {
       e.preventDefault();
     }
   };
 
+  const handleCompositionStart = () => {
+    isComposingRef.current = true;
+  };
+
+  const handleCompositionEnd = () => {
+    isComposingRef.current = false;
+
+    // Validar el texto una vez terminada la composición
+    updateRawText(true);
+  };
+
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    setIsTypingLimitExceeded(false);
+    setIsPasteLimitExceeded(false);
+
     e.preventDefault();
 
     const pastedText = e.clipboardData.getData('text/plain');
-
     const sanitizedText = sanitizeText(pastedText);
 
     if (!sanitizedText) return;
@@ -365,10 +405,29 @@ const DynamicCampaignText: React.FC<Props> = ({
 
     const range = selection.getRangeAt(0);
 
+    if (!editorRef.current?.contains(range.commonAncestorContainer)) {
+      return;
+    }
+
+    const selectedTextLength = selection.isCollapsed
+      ? 0
+      : selection.toString().length;
+
+    const availableLength = Math.max(
+      0,
+      maxLength - (value.length - selectedTextLength)
+    );
+
+    // Detectar si el texto pegado supera el espacio disponible
+    setIsPasteLimitExceeded(sanitizedText.length > availableLength);
+
+    const textToInsert = sanitizedText.slice(0, availableLength);
+
+    if (!textToInsert) return;
+
     range.deleteContents();
 
-    const textNode = document.createTextNode(sanitizedText);
-
+    const textNode = document.createTextNode(textToInsert);
     range.insertNode(textNode);
 
     range.setStartAfter(textNode);
@@ -379,6 +438,7 @@ const DynamicCampaignText: React.FC<Props> = ({
 
     updateRawText();
   };
+
 
   const buildPreviewMessage = () => {
     if (!value || !value.trim()) return '';
@@ -414,20 +474,65 @@ const DynamicCampaignText: React.FC<Props> = ({
     if (!editorRef.current) return;
     if (isSyncingRef.current) return;
 
+    if (document.activeElement === editorRef.current) return;
+
     isSyncingRef.current = true;
     renderVisualMessage(value || '');
-    placeCaretAtEnd();
     isSyncingRef.current = false;
   }, [value]);
+
+  useEffect(() => {
+    const limitChanged = previousMaxLengthRef.current !== maxLength;
+    const specialCharactersDisabled =
+      previousAllowSpecialCharactersRef.current && !allowSpecialCharacters;
+
+    previousMaxLengthRef.current = maxLength;
+    previousAllowSpecialCharactersRef.current = allowSpecialCharacters;
+
+    if (!limitChanged) return;
+
+    let currentMessage = value || '';
+
+    // Si se desactivó el checkbox, limpiar los caracteres no permitidos
+    if (specialCharactersDisabled) {
+      const tokens = currentMessage.match(/\{[^{}]*\}|[^{}]+/g) || [];
+
+      currentMessage = tokens
+        .map((token) => {
+          // Conservar las variables insertadas como chips
+          if (/^\{[^{}]*\}$/.test(token)) {
+            return token;
+          }
+
+          return sanitizeText(token);
+        })
+        .join('');
+    }
+
+    // Aplicar también el nuevo límite de caracteres
+    const trimmedMessage = trimMessageToLimit(currentMessage, maxLength);
+
+    if (trimmedMessage !== value) {
+      onChange(trimmedMessage);
+    }
+
+    setIsTypingLimitExceeded(false);
+    setIsPasteLimitExceeded(false);
+
+  }, [maxLength, allowSpecialCharacters, value]);
+
 
   return (
     <Box
       sx={{
         display: 'flex',
         flexDirection: 'column',
+        alignItems: 'flex-start',
         gap: 2,
-        mt: 2,
-        width: '750px',
+        width: '100%',
+        paddingTop: '12px',
+        height: '350px',
+        //backgroundColor: 'cyan'
       }}
     >
       <Typography
@@ -445,160 +550,258 @@ const DynamicCampaignText: React.FC<Props> = ({
         sx={{
           display: 'flex',
           flexDirection: 'row',
-          gap: 4,
-          width: '770px',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          width: '100%',
+          //backgroundColor: 'violet'
         }}
       >
-        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-          <Typography
-            sx={{
-              fontFamily: 'Poppins',
-              fontWeight: 600,
-              fontSize: '16px',
-              color: '#330F1B',
-              mb: 1,
-            }}
-          >
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '4px', }}>
+          <Typography className='templates-camp-text'>
             Mensaje
           </Typography>
 
-          <Box sx={{ position: 'relative', marginLeft: '5px', width: '520px' }}>
+          <Box sx={{
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'stretch',
+            padding: '16px 12px',
+            minWidth: '528px',
+            maxWidth: '528px',
+            border: '1px solid #9B9295',
+            minHeight: '130px',
+            maxHeight: '130px',
+            borderRadius: '6px', gap: '2px',
+            backgroundColor: '#fff'
+          }}>
             <Box
               component="div"
               contentEditable
               ref={editorRef}
               dir="ltr"
               style={{ textAlign: 'left' }}
-              onInput={updateRawText}
+              onInput={() => { if (!isComposingRef.current) { updateRawText(true); } }}
+              onCompositionStart={handleCompositionStart}
+              onCompositionEnd={handleCompositionEnd}
               onPaste={handlePaste}
               onDrop={handleDrop}
               onDragOver={handleDragOver}
               onBeforeInput={handleBeforeInput}
               suppressContentEditableWarning
               sx={{
-                border: isLimitExceeded
-                  ? '2px solid red'
-                  : '2px solid #9B9295CC',
-                borderRadius: '8px',
-                padding: '12px',
-                paddingRight: '45px',
+                direction: 'ltr',
+                unicodeBidi: 'plaintext',
+                position: 'relative',
+                display: 'block',
+                minHeight: '93px',
+                maxHeight: '93px',
                 fontFamily: 'Poppins',
                 fontSize: '14px',
-                minHeight: '140px',
-                backgroundColor: '#FFF',
-                overflowY: 'auto',
+                width: '500px',
+                lineHeight: 'normal',
                 whiteSpace: 'pre-wrap',
                 wordBreak: 'break-word',
                 outline: 'none',
-              }}
-            />
-
-            <Tooltip
-              title={
-                <Box
-                  sx={{
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: '8px',
-                    boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.1)',
-                    padding: '8px 12px',
-                    fontFamily: 'Poppins',
-                    fontSize: '14px',
-                    color: '#574B4F',
-                    whiteSpace: 'pre-line',
-                    borderColor: '#00131F3D',
-                    borderStyle: 'solid',
-                    borderWidth: '1px',
-                  }}
-                >
-                  <>
-                    • Máximo 7 variables.
-                    <br />
-                    • No se aceptan caracteres
-                    <br />
-                    especiales, excepto:
-                    <br />
-                    números, punto (.), coma (,),
-                    <br />
-                    símbolo de dinero ($), dos
-                    <br />
-                    puntos (:) y diagonal (/).
-                  </>
-                </Box>
-              }
-              placement="bottom-end"
-              componentsProps={{
-                tooltip: {
-                  sx: {
-                    backgroundColor: 'transparent',
-                    padding: 0,
-                  },
+                overflowY: 'auto',
+                '&:empty::before': {
+                  content: '"Escriba aquí su mensaje"',
+                  color: '#999999',
+                  opacity: 0.7,
+                  position: 'absolute',
+                  pointerEvents: 'none',
+                  fontFamily: 'Poppins',
+                  fontSize: '14px',
                 },
               }}
-            >
-              <IconButton
-                size="small"
-                sx={{
-                  position: 'absolute',
-                  top: '6px',
-                  right: '6px',
-                  zIndex: 2,
+            />
+            {allowSpecialCharacters ? (
+              <Tooltip
+                title={
+                  <Box
+                    sx={{
+                      backgroundColor: "#FFFFFF",
+                      borderRadius: "8px",
+                      boxShadow: "0px 4px 10px rgba(0, 0, 0, 0.1)",
+                      padding: "8px 12px",
+                      fontFamily: "Poppins",
+                      fontSize: "14px",
+                      color: "#4C5961",
+                      whiteSpace: "pre-line",
+                      transform: "translate(-10px, -22px)",
+                      borderColor: "#00131F3D",
+                      borderStyle: "solid",
+                      borderWidth: "1px",
+                    }}
+                  >
+                    <>
+                      • Máximo 7 variables.
+                      <br />
+                      • Caracteres permitidos:
+                      <br />
+                      Letras (con tilde y ñ),
+                      <br />
+                      números y exclusivamente
+                      <br />
+                      los siguientes símbolos:
+                      <br />
+                      (), [], {"{}"}, /, \, -, _, ., :, ;, "", !,
+                      <br />
+                      ¡, ?, ¿, @, +, −, ×, ÷, =, ≠, &lt;, &gt; y
+                      <br />
+                      %, $, &amp;.
+                    </>
+                  </Box>
+                }
+                placement="bottom-end"
+                componentsProps={{
+                  tooltip: {
+                    sx: {
+                      backgroundColor: "transparent",
+                      padding: 0,
+
+                    },
+                  },
                 }}
               >
                 <img
-                  src={infoicon}
+                  src={value.length >= maxLength ? redInfoIconOne : infoicon}
                   alt="info"
-                  style={{
-                    width: 24,
-                    height: 24,
-                  }}
+                  style={{ width: 24, height: 24, }}
                 />
-              </IconButton>
-            </Tooltip>
+
+              </Tooltip>
+
+
+            ) : (
+              <Tooltip
+                title={
+                  <Box
+                    sx={{
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: '8px',
+                      boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.1)',
+                      padding: '8px 12px',
+                      fontFamily: 'Poppins',
+                      fontSize: '14px',
+                      color: '#574B4F',
+                      whiteSpace: 'pre-line',
+                      borderColor: '#00131F3D',
+                      transform: "translate(-4px, -25px)",
+                      borderStyle: 'solid',
+                      borderWidth: '1px',
+                    }}
+                  >
+                    <>
+                      • Máximo 7 variables.
+                      <br />
+                      • No se aceptan caracteres
+                      <br />
+                      especiales, excepto:
+                      <br />
+                      números, punto (.), coma (,),
+                      <br />
+                      símbolo de dinero ($), dos
+                      <br />
+                      puntos (:) y diagonal (/).
+                    </>
+                  </Box>
+                }
+                placement="bottom-end"
+                componentsProps={{
+                  tooltip: {
+                    sx: {
+                      backgroundColor: 'transparent',
+                    },
+                  },
+                }}
+              >
+                <img
+                  src={value.length >= maxLength ? redInfoIconOne : infoicon}
+                  alt="info"
+                  style={{ width: 24, height: 24, }}
+                />
+
+              </Tooltip>
+            )}
           </Box>
 
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: 'column'
-            }}
-          >
-            <Typography
-              sx={{
-                fontFamily: 'Poppins',
-                fontSize: '12px',
-                color: '#574B4F',
-                mt: 1,
-              }}
-            >
-              {value.length}/{maxLength} caracteres para que el mensaje se
-              realice en un sólo envío.
-            </Typography>
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '6px', }}>
+            <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3px', justifyContent: 'space-between', width: '100%', }}>
+              <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3px' }}>
+                <Typography variant="caption"
+                  sx={{
+                    fontFamily: 'Poppins',
+                    color: value.length > 0 ? '#8F4D63' : '#9E9E9E',
+                  }}
+                >
+                  {value.length}/{maxLength}
+                </Typography>
 
-            <Box
-              sx={{
-                height: '64px',
-                alignSelf: 'flex-end',
-              }}
-            >
-              <SecondaryButton
-                text="Visualizar"
-                onClick={handlePreviewClick}
-                disabled={!value}
-              />
+                {!allowConcatenation && !value && (
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontFamily: 'Poppins',
+                      color: '#9E9E9E',
+                    }}
+                  >
+                    caracteres para que el mensaje se realice en un sólo envío.
+                  </Typography>)}
+
+                {!allowConcatenation && value.length >= maxLength && (
+                  <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC', ml: 1 }}>
+                    <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal' }}>
+                      Se alcanzó el límite de caracteres, active concatenación.
+                    </Typography>
+                  </Box>)}
+
+                {allowConcatenation && isTypingLimitExceeded && (
+                  <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC', ml: 1 }}>
+                    <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal' }}>
+                      Límite de caracteres excedido.
+                    </Typography>
+                  </Box>)}
+
+              </Box>
+              {allowConcatenation && (
+                <Typography sx={{
+                  fontFamily: 'Poppins', fontSize: '12px', fontWeight: 400, lineHeight: 'normal', textAlign: 'right',
+                  color: value.length > 0 ? '#8F4D63' : '#9E9E9E',
+                }}>
+                  Mensajes concatenados: {concatenatedMessages}/3
+                </Typography>)}
+
             </Box>
+
+            {isPasteLimitExceeded && (
+              <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC' }}>
+                <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal' }}>
+                  Límite de caracteres excedido. El texto pegado fue truncado.
+                </Typography>
+              </Box>)}
+
           </Box>
+
+          <Box sx={{ display: 'flex', alignSelf: 'flex-end', }}>
+            <SecondaryButton
+              text="Visualizar"
+              onClick={handlePreviewClick}
+              disabled={!value}
+            />
+          </Box>
+          <Divider sx={{ mt: 1.2 }} />
         </Box>
 
         <Box
           sx={{
-            width: '175px',
-            height: '190px',
+            width: '100%',
+            height: '100%',
             overflowY: 'auto',
             overflowX: 'hidden',
             display: 'flex',
             flexDirection: 'column',
-            alignItems: 'center',
-            marginLeft: '-10px',
+            alignItems: 'flex-start',
+            paddingLeft: '24px',
           }}
         >
           <Typography
@@ -619,8 +822,7 @@ const DynamicCampaignText: React.FC<Props> = ({
               display: 'flex',
               flexDirection: 'column',
               alignSelf: 'flex-start',
-              width: '170px',
-              padding: '5px',
+              width: '192px',
               gap: 1,
               overflowX: 'hidden',
               overflowY: 'auto'
@@ -636,7 +838,7 @@ const DynamicCampaignText: React.FC<Props> = ({
                 onClick={() => handleInsertVariable(variable)}
                 sx={{
                   justifyContent: 'space-between',
-                  width: '150px',
+                  width: '192px',
                   height: '40px',
                   border: '1px solid #8F4D63',
                   backgroundColor: '#FAF5F6',
@@ -674,7 +876,7 @@ const DynamicCampaignText: React.FC<Props> = ({
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {variable}
+                  {variable.length > 14 ? `${variable.slice(0, 14)}...` : variable}
                 </Typography>
               </Button>
             ))}
@@ -685,51 +887,44 @@ const DynamicCampaignText: React.FC<Props> = ({
       <Modal open={openPreview} onClose={() => setOpenPreview(false)}>
         <Box
           sx={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: 500,
-            bgcolor: '#FFFFFF',
-            borderRadius: '12px',
-            boxShadow: 24,
-            p: 4,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 2,
+            width: '556px', height: '417px',
+            backgroundColor: 'white',
+            borderRadius: 2,
+            p: 3,
+            mx: 'auto',
+            my: '10%',
+            fontFamily: 'Poppins',
+            outline: 'none',
           }}
         >
-          <Typography
-            sx={{
-              fontFamily: 'Poppins',
-              fontSize: '18px',
-              fontWeight: 600,
-              color: '#330F1B',
-            }}
-          >
+          <Typography fontWeight="500" fontSize="18px" fontFamily="Poppins" color="#330F1B" mb={2}>
             Vista previa del mensaje
           </Typography>
-
-          <Box
-            sx={{
-              border: '1px solid #CCCFD2',
-              borderRadius: '8px',
-              padding: '16px',
-              fontFamily: 'Poppins',
-              fontSize: '14px',
-              color: '#574B4F',
-              whiteSpace: 'pre-wrap',
-              minHeight: '120px',
-            }}
-          >
-            {previewMessage}
-          </Box>
-
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
-            <SecondaryButton
-              text="Cerrar"
-              onClick={() => setOpenPreview(false)}
+          <IconButton onClick={() => setOpenPreview(false)} sx={{ position: 'absolute', marginTop: '-58px', marginLeft: '484px' }}>
+            <img
+              src={IconCloseModal}
+              alt="x"
+              width="24"
+              height="24"
             />
+          </IconButton>
+
+          <Divider sx={{ width: 'calc(100% + 64px)', marginLeft: '-32px', mb: 2 }} />
+
+          <Box sx={{
+            backgroundColor: '#F2EBEDCC', borderRadius: 2, padding: 2, width: '508px', height: '300px',
+
+            border: " 2px solid #C6BFC299", maxHeight: '300px',
+          }}>
+            <Typography fontSize="15px" color="#3A3A3A" fontFamily="Poppins" fontWeight="500"
+              sx={{
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'anywhere',
+                wordBreak: 'break-word',
+              }}>
+              {previewMessage}
+            </Typography>
+
           </Box>
         </Box>
       </Modal>

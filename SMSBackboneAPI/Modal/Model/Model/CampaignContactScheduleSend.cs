@@ -29,5 +29,7 @@ namespace Modal.Model.Model
 
         public string? State { get; set; }
 
+        public string? FullMessage { get; set; }
+
     }
 }

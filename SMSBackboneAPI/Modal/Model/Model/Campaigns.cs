@@ -30,7 +30,8 @@ namespace Modal.Model.Model
         public bool ShowTestSend { get; set; } = false;
         public bool ShowRecordsManager { get; set; } = false;
         public bool ShowCharts { get; set; } = false;
-
+        public bool Concatenated { get; set; }
+        public bool SpecialCharacters { get; set; }
     }
 
 }

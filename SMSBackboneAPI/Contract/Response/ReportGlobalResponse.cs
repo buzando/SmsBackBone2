@@ -30,6 +30,8 @@ namespace Contract.Response
         public DateTime ReceivedAt { get; set; }
         public string Cost { get; set; }
         public string Type { get; set; }
+        public bool Concatenated { get; set; }
+        public int? CantidadCaracteres { get; set; }
     }
 
 }

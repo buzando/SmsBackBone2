@@ -70,6 +70,8 @@ namespace Business
                     campaign.ShowRecordsManager = true;
                     campaign.ShowSchedules = true;
                     campaign.ShowTestSend = true;
+                    campaign.Concatenated = campaign.Concatenated;
+                    campaign.SpecialCharacters = campaign.SpecialCharacters;
                     // 5️⃣ Guardar campaña
                     ctx.Campaigns.Add(campaign);
                     ctx.SaveChanges();

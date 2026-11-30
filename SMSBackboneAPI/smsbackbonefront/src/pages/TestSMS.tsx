@@ -1,9 +1,9 @@
-import { Box, Divider, Typography, Select, MenuItem, TextField, InputLabel, FormControl, IconButton, Tooltip } from "@mui/material";
+import { Box, Divider, Typography, Select, MenuItem, TextField, InputLabel, FormControl, IconButton, Tooltip, Checkbox } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import ArrowBackIosNewIcon from '../assets/icon-punta-flecha-bottom.svg';
 import axios from "../components/commons/AxiosInstance";
 import { useState, useEffect } from "react";
-import VisibilityIcon from '@mui/icons-material/Visibility';
+import '../components/commons/CSS/Templates.css';
 import SecondaryButton from '../components/commons/SecondaryButton'
 import MainButton from '../components/commons/MainButton'
 import { Modal } from "@mui/material";
@@ -14,7 +14,10 @@ import i18n from '../i18n';
 import SnackBar from "../components/commons/ChipBar";
 import ModalError from "../components/commons/ModalError";
 import { removeAccents } from '../utils/textsanitizier';
+import CheckboxSelect from "../assets/CheckboxSelect.svg";
+import CheckboxDefault from "../assets/CheckboxDefault.svg";
 import { hasAssignedPermission, ROLE_PERMISSION_CODES } from './permisions';
+import redInfoIconOne from '../assets/redInfoIconOne.svg';
 export interface Template {
   id: number;
   name: string;
@@ -41,8 +44,48 @@ export default function TestSMS() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<{ id: number, name: string, message: string } | null>(null);
   const [toNumberError, setToNumberError] = useState(false);
+  // const [message, setMessage] = useState("");
+  // const [messageError, setMessageError] = useState(false);
+  // const maxCharacters = 160;
   const [message, setMessage] = useState("");
   const [messageError, setMessageError] = useState(false);
+
+  const [showPasteWarning, setShowPasteWarning] = useState(false);
+
+  const [mensajeConcatenado, setMensajeConcatenado] = useState(false);
+  const [caracterEspecial, setCaracterEspecial] = useState(false);
+
+  const maxCharacters = caracterEspecial
+    ? (mensajeConcatenado ? 201 : 70)
+    : (mensajeConcatenado ? 459 : 160);
+
+  const sanitizeMessage = (value: string) => {
+    if (caracterEspecial) {
+      // Permite letras con tilde, ñ, números y los símbolos autorizados.
+      return value.replace(
+        /[^\p{L}0-9(){}\[\]\/\\\-_.:;"!¡?¿@+−×÷=≠<>%$&\s]/gu,
+        ''
+      );
+    }
+
+    // Sin caracteres especiales: solo letras sin acentos, números y , . $ : /
+    value = removeAccents(value);
+
+    return value.replace(
+      /[^a-zA-Z0-9,.$:/\s]/g,
+      ''
+    );
+  };
+  useEffect(() => {
+    setMessage((currentMessage) => {
+      const sanitizedMessage = sanitizeMessage(currentMessage);
+
+      return sanitizedMessage.slice(0, maxCharacters);
+    });
+
+    setShowPasteWarning(false);
+  }, [caracterEspecial, mensajeConcatenado]);
+
   const [language, setLanguage] = useState(localStorage.getItem('language') || 'es');
   const [templates, setTemplates] = useState<Template[]>([]);
   const [showChipBar, setshowChipBar] = useState(false);
@@ -134,7 +177,10 @@ export default function TestSMS() {
         TemplateId: selectedTemplateId || null,
         ClientID: clientId.idCliente || null,
         UserID: clientId.id,
-        Room: roomId
+        Room: roomId,
+        Concatenate: mensajeConcatenado,
+        SpecialCharacter: caracterEspecial,
+
       };
 
       const requestUrl = `${import.meta.env.VITE_API_MESSAGE_SEND}`;
@@ -376,8 +422,10 @@ export default function TestSMS() {
           {t('pages.testSMS.writeMessageOrSelect')}
         </Typography>
 
-        <Box display="flex" gap={2}>
-          <Box flex={1}>
+        <Box className="templates-test-box" >
+
+          {/* Cosas de Mensaje */}
+          <Box className="templates-test-box-one">
             <Typography
               sx={{
                 fontFamily: "Poppins",
@@ -389,307 +437,552 @@ export default function TestSMS() {
             >
               {t('pages.testSMS.message')}
             </Typography>
-            <TextField
-              fullWidth
-              multiline
-              rows={4}
-              value={message}
-              placeholder={t('pages.testSMS.writeMessageOrSelect')}
-              disabled={!!selectedTemplateId}
-              onChange={(e) => {
-                let value = removeAccents(e.target.value);
 
-                value = value.replace(
-                  /[^0-9A-Za-zÜüÑñ .,;:!?()$\/\-{}\n\r]/g,
-                  ''
-                );
+            <Box sx={{
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'stretch',
+              padding: '16px 12px',
+              width: '510px',
+              border: '1px solid #9B9295',
+              minHeight: '128px',
+              borderRadius: '6px',
+              boxSizing: 'border-box',
+              backgroundColor: '#fff'
+            }}>
+              <TextField className="templates-type-box-text"
+                fullWidth
+                multiline
+                rows={4}
+                value={message}
+                placeholder={t('pages.testSMS.writeMessageOrSelect')}
+                disabled={!!selectedTemplateId}
+                onPaste={(e) => {
+                  e.preventDefault();
 
-                if (value.length > 160) {
-                  value = value.slice(0, 160);
-                }
+                  const pastedText = sanitizeMessage(
+                    e.clipboardData.getData('text')
+                  );
 
-                setMessage(value);
+                  const textarea = e.currentTarget;
+                  const start = textarea.selectionStart;
+                  const end = textarea.selectionEnd;
 
-                setMessageError(false);
-                if (value.trim().length > 0) {
-                  setSelectedTemplateId('');
-                  setSelectedTemplate(null);
-                }
-              }}
-              error={messageError}
-              helperText={messageError ? t('pages.testSMS.invalidFormat') : " "}
-              inputProps={{ maxLength: 160 }}
-              InputProps={{
-                sx: {
-                  backgroundColor: "#FFFFFF",
-                  fontFamily: "Poppins",
-                  borderRadius: "2px",
-                  border: "1px solid #C6BFC299",
-                  width: "545px",
-                  height: "123px",
-                },
-                endAdornment: (
-                  <Tooltip
-                    placement="bottom-end"
-                    componentsProps={{
-                      tooltip: {
-                        sx: {
-                          backgroundColor: "transparent",
-                          padding: 0,
-                        },
-                      },
-                    }}
-                    title={
-                      <Box
-                        sx={{
-                          backgroundColor: "#FFFFFF",
-                          borderRadius: "8px",
-                          boxShadow: "0px 4px 10px rgba(0, 0, 0, 0.1)",
-                          padding: "8px 12px",
-                          fontSize: "14px",
-                          fontFamily: "Poppins",
-                          color: "#574B4F",
-                          whiteSpace: "pre-line",
-                          transform: "translate(-10px, -22px)",
-                          borderColor: "#00131F3D",
-                          borderStyle: "solid",
-                          borderWidth: "1px"
-                        }}
-                      >
-                        <>
-                          • Máximo 7 variables.
-                          <br />
-                          • No se aceptan caracteres
-                          <br />
-                          especiales, excepto:
-                          <br />
-                          números, punto (.), coma (,),
-                          <br />
-                          símbolo de dinero ($), dos
-                          <br />
-                          puntos (:) y diagonal (/).
-                        </>
-                      </Box>
-                    }
-                  >
-                    <img
-                      src={messageError ? infoiconerror : infoicon}
-                      alt="info"
-                      style={{ width: 24, height: 24, marginLeft: "5px", marginTop: "-65px" }}
-                    />
-                  </Tooltip>
-                )
-              }}
-            />
-            <Typography
-              sx={{
-                fontFamily: "Poppins",
-                fontSize: "12px",
-                color: "#A1A1A1",
-                mt: -2, ml: 1.5
-              }}
-            >
-              {t('pages.testSMS.charactersCounter', { count: message.length })}
-            </Typography>
-          </Box>
+                  const newValue =
+                    message.slice(0, start) +
+                    pastedText +
+                    message.slice(end);
 
-          <Box flex={1}>
-            <Typography sx={{ fontFamily: "Poppins", fontSize: "16px", fontWeight: 500, mb: 1 }}>
-              {t('pages.testSMS.template')}
-            </Typography>
+                  const exceedsLimit = newValue.length > maxCharacters;
 
-            <Box display="flex" alignItems="center" gap={1}>
+                  const finalValue = newValue.slice(0, maxCharacters);
 
-              <FormControl
-                sx={{
-                  backgroundColor: "#ffffff",
-                  fontFamily: "Poppins",
-                  borderRadius: "8px",
-                  border: "1px solid #9B9295",
-                  width: "220px",
-                  height: "40px",
-                }}
-                size="small"
-              >
-                <Select
-                  value={selectedTemplateId}
-                  onChange={(e) => {
-                    const id = e.target.value as string;
-                    setSelectedTemplateId(id);
+                  setMessage(finalValue);
+                  setShowPasteWarning(exceedsLimit);
+                  setMessageError(false);
 
-                    setMessage("");
-                    setMessageError(false);
-
-                    const t = templates.find((x) => x.id === Number(id)) || null;
-                    setSelectedTemplate(t);
-                  }}
-                  disabled={message.trim().length > 0}
-                  displayEmpty
-                  renderValue={(value) =>
-                    value ? (
-                      <span
-                        style={{
-                          display: "block",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {templates.find((t) => t.id === Number(value))?.name || ""}
-                      </span>
-                    ) : (
-                      <em style={{ color: "#786E71" }}>
-                        {t("pages.testSMS.selectMessagePlaceholder")}
-                      </em>
-                    )
+                  if (finalValue.trim().length > 0) {
+                    setSelectedTemplateId('');
+                    setSelectedTemplate(null);
                   }
-                  sx={{
-                    color: "#786E71",
-                    borderRadius: "8px",
-                    fontFamily: "Poppins",
-                    fontSize: "14px",
-                    mt: "1px",
+                }}
+                onChange={(e) => {
+                  setShowPasteWarning(false);
 
-                    paddingRight: "32px !important",
+                  let value = sanitizeMessage(e.target.value);
 
-                    "& .MuiSelect-select": {
-                      display: "block",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      paddingRight: "32px !important",
+                  if (value.length > maxCharacters) {
+                    value = value.slice(0, maxCharacters);
+                  }
+
+                  setMessage(value);
+                  setMessageError(false);
+
+                  if (value.trim().length > 0) {
+                    setSelectedTemplateId('');
+                    setSelectedTemplate(null);
+                  }
+                }}
+                sx={{
+                  backgroundColor: '#FFF',
+                  '& .MuiOutlinedInput-root': {
+                    '& .MuiOutlinedInput-notchedOutline': {
+                      border: 'none',
                     },
+                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                      border: 'none',
+                    },
+                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                      border: 'none',
+                    },
+                    '&.Mui-error .MuiOutlinedInput-notchedOutline': {
+                      border: 'none',
+                    },
+                  },
+                }}
+                error={messageError}
+                helperText={messageError ? t('pages.testSMS.invalidFormat') : " "}
+                inputProps={{ maxLength: maxCharacters }}
+                InputProps={{
+                  sx: {
+                    padding: 0,
+                    '& textarea': {
+                      padding: 0,
+                      direction: 'ltr',
+                      unicodeBidi: 'plaintext',
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word',
+                      outline: 'none',
+                      overflowY: 'auto',
+                      color: '#4C5961',
 
-                    "& fieldset": {
-                      border: "none",
+                      '&::placeholder': {
+                        color: '#999',
+                        opacity: 1,
+                      },
+                    },
+                  },
+                }}
+              />
+              {caracterEspecial ? (
+                <Tooltip
+                  title={
+                    <Box
+                      sx={{
+                        backgroundColor: "#FFFFFF",
+                        borderRadius: "8px",
+                        boxShadow: "0px 4px 10px rgba(0, 0, 0, 0.1)",
+                        padding: "8px 12px",
+                        fontFamily: "Poppins",
+                        fontSize: "14px",
+                        color: "#4C5961",
+                        whiteSpace: "pre-line",
+                        transform: "translate(-10px, -22px)",
+                        borderColor: "#00131F3D",
+                        borderStyle: "solid",
+                        borderWidth: "1px",
+                      }}
+                    >
+                      <>
+                        • Máximo 7 variables.
+                        <br />
+                        • Caracteres permitidos:
+                        <br />
+                        Letras (con tilde y ñ),
+                        <br />
+                        números y exclusivamente
+                        <br />
+                        los siguientes símbolos:
+                        <br />
+                        (), [], {"{}"}, /, \, -, _, ., :, ;, "", !,
+                        <br />
+                        ¡, ?, ¿, @, +, −, ×, ÷, =, ≠, &lt;, &gt; y
+                        <br />
+                        %, $, &amp;.
+                      </>
+                    </Box>
+                  }
+                  placement="bottom-end"
+                  componentsProps={{
+                    tooltip: {
+                      sx: {
+                        backgroundColor: "transparent",
+                        padding: 0,
+
+                      },
                     },
                   }}
                 >
-                  <MenuItem
-                    value=""
-                    sx={{
-                      fontFamily: "Poppins",
-                      color: "#786E71",
-                      mt: "-8px",
-                      fontSize: "12px",
-                    }}
-                  >
-                    <em>{t("pages.testSMS.selectMessagePlaceholder")}</em>
-                  </MenuItem>
+                  <img
+                    src={messageError || message.length >= maxCharacters ? redInfoIconOne : infoicon}
+                    alt="info"
+                    style={{ width: 24, height: 24 }}
+                  />
 
-                  {templates.map((template) => (
-                    <MenuItem
-                      key={template.id}
-                      value={template.id}
+                </Tooltip>
+              ) : (
+                <Tooltip
+                  placement="bottom-end"
+                  componentsProps={{
+                    tooltip: {
+                      sx: {
+                        backgroundColor: "transparent",
+                        padding: 0,
+                      },
+                    },
+                  }}
+                  title={<Box className="templates-tooltip-tree"
+                    sx={{ padding: "8px 12px", whiteSpace: "pre-line", transform: "translate(-10px, -22px)", }}>
+                    <Typography className="templates-tooltip-four">
+                      • Máximo 7 variables.
+                      <br />
+                      • No se aceptan caracteres
+                      <br />
+                      especiales, excepto:
+                      <br />
+                      números, punto (.), coma (,),
+                      <br />
+                      símbolo de dinero ($), dos
+                      <br />
+                      puntos (:) y diagonal (/).
+                    </Typography>
+                  </Box>
+                  }>
+                  <img
+                    src={messageError || message.length >= maxCharacters ? redInfoIconOne : infoicon}
+                    alt="info"
+                    style={{ width: 24, height: 24 }}
+                  />
+                </Tooltip>
+              )}
+            </Box>
+            {/* Organización - Mensajes de avisos */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '8px', width: '100%', ml: 1 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3px', justifyContent: 'space-between', width: '97%' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3px' }}>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: message.length > 0 ? '#8F4D63' : '#9E9E9E', fontFamily: 'Poppins', }}>
+                    {message.length}/{maxCharacters}
+                  </Typography>
+
+                  {message.length === 0 && !mensajeConcatenado && (
+                    <Typography
+                      variant="caption"
                       sx={{
-                        maxWidth: 280,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        fontFamily: "Poppins",
+                        fontFamily: 'Poppins',
+                        color: message.length > 0 ? '#8F4D63' : '#9E9E9E'
                       }}
                     >
-                      {template.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+                      caracteres para que el mensaje se realice en un sólo envío.
+                    </Typography>)}
 
-              <IconButton
-                sx={{ p: 1 }}
-                onClick={() => {
-                  if (!isViewButtonEnabled) return;
 
-                  const template = templates.find(
-                    (t) => t.id === Number(selectedTemplateId)
-                  );
+                  {message.length >= (caracterEspecial ? 70 : 160) && !mensajeConcatenado && (
+                    <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC', ml: 1 }}>
+                      <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal' }}>
+                        Se alcanzó el límite de caracteres, active concatenación.
+                      </Typography>
+                    </Box>)}
 
-                  console.log("Plantilla seleccionada:", template);
+                  {message.length >= (caracterEspecial ? 201 : 459) &&
+                    mensajeConcatenado &&
+                    !showPasteWarning && (
+                      <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC', ml: 1 }}>
+                        <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal' }}>
+                          Límite de caracteres excedido.
+                        </Typography>
+                      </Box>)}
+                </Box>
+                {mensajeConcatenado && (
+                  <Typography sx={{
+                    fontFamily: 'Poppins', fontSize: '12px', fontWeight: 400, lineHeight: 'normal', textAlign: 'right',
+                    color: message.length > 0 ? '#8F4D63' : '#9E9E9E',
+                  }}>
+                    Mensajes concatenados: {
+                      Math.min(
+                        Math.ceil(message.length / (caracterEspecial ? 67 : 153)),
+                        3
+                      )
+                    }/3
+                  </Typography>)}
+              </Box>
 
-                  if (template) {
-                    setSelectedTemplate(template);
-                    setTimeout(() => setIsPreviewOpen(true), 0);
+              {showPasteWarning && (
+                <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC', alignSelf: 'flex-start', }}>
+                  <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal' }}>
+                    Límite de caracteres excedido. El texto pegado fue truncado.
+                  </Typography>
+                </Box>)}
+            </Box>
+
+
+            <Box sx={{ display: 'flex', alignItems: 'flex-Start', alignSelf: 'stretch', flexDirection: 'column', gap: '6px', mt: 1.6 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Checkbox checked={mensajeConcatenado} onChange={(event) => setMensajeConcatenado(event.target.checked)}
+                  icon={
+                    <img src={CheckboxDefault} alt="UnChecked" style={{ width: 20, height: 20 }} />
                   }
-                }}
-                disabled={!isViewButtonEnabled}
-              >
+                  checkedIcon={
+                    <img src={CheckboxSelect} alt="Checked" style={{ width: 20, height: 20 }} />
+                  }
+                  sx={{
+                    p: 0.5,
+                    color: "#8A8185",
+                    "&.Mui-checked": { color: "#8F4D63" },
+                  }}
+                />
+                <Typography className='templates-text' sx={{ color: mensajeConcatenado ? '#8F4D63' : '#574B4F' }}>
+                  Mensaje concatenado
+                </Typography>
+
                 <Tooltip
-                  title="Visualizar"
-                  arrow
+                  title={
+                    <Box className='templates-tooltip-one'>
+                      <Typography className='templates-tooltip-two'>
+                        Mensaje con más de 160<br />
+                        caracteres que se divide en 3<br />
+                        partes. Cada parte se cobra<br />
+                        por separado.
+                      </Typography>
+                    </Box>
+                  }
                   placement="top"
                   componentsProps={{
                     tooltip: {
                       sx: {
-                        backgroundColor: "rgba(0, 0, 0, 0.8)",
-                        color: "#CCC3C3",
-                        fontFamily: "Poppins, sans-serif",
-                        fontSize: "12px",
-                        padding: "6px 8px",
-                        borderRadius: "8px",
-                        boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.3)",
+                        backgroundColor: "transparent",
+                        padding: 0,
+
                       },
                     },
-                    arrow: {
-                      sx: {
-                        color: "rgba(0, 0, 0, 0.8)",
-                      },
-                    },
-                  }}
-                  PopperProps={{
-                    modifiers: [
-                      {
-                        name: "offset",
-                        options: {
-                          offset: [0, -12],
-                        },
-                      },
-                    ],
                   }}
                 >
-                  <img
-                    src={Iconeyesopen}
-                    style={{ color: isViewButtonEnabled ? "#7B354D" : "#C4C4C4" }}
-                  />
+                  <img src={infoicon} alt={"info"} style={{ width: 24, height: 24 }} />
                 </Tooltip>
-              </IconButton>
+
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Checkbox checked={caracterEspecial} onChange={(event) => setCaracterEspecial(event.target.checked)}
+                  icon={
+                    <img src={CheckboxDefault} alt="UnChecked" style={{ width: 20, height: 20 }} />
+                  }
+                  checkedIcon={
+                    <img src={CheckboxSelect} alt="Checked" style={{ width: 20, height: 20 }} />
+                  }
+                  sx={{
+                    p: 0.5,
+                    color: "#8A8185",
+                    "&.Mui-checked": { color: "#8F4D63" },
+                  }}
+                />
+                <Typography className='templates-text' sx={{ color: caracterEspecial ? '#8F4D63' : '#574B4F' }}>
+                  Caracteres especiales
+                </Typography>
+                <Tooltip
+                  title={
+                    <Box className='templates-tooltip-one'>
+                      <Typography className='templates-tooltip-two'>
+                        Límite de 70 caracteres por<br />
+                        mensaje: aplicable al<br />
+                        ingresar tildes, símbolos o<br />
+                        caracteres especiales.
+                      </Typography>
+                    </Box>
+                  }
+                  placement="top"
+                  componentsProps={{
+                    tooltip: {
+                      sx: {
+                        backgroundColor: "transparent",
+                        padding: 0,
+
+                      },
+                    },
+                  }}
+                >
+                  <img src={infoicon} alt={"info"} style={{ width: 24, height: 24 }} />
+                </Tooltip>
+              </Box>
+
             </Box>
 
           </Box>
 
+          {/* Cosas de Plantilla */}
+          <Box className="templates-test-box-two">
+
+            <Box className="templates-test-options">
+              <Typography sx={{ fontFamily: "Poppins", fontSize: "16px", fontWeight: 500, mb: 1 }}>
+                {t('pages.testSMS.template')}
+              </Typography>
+              <Box display="flex" flexDirection="row" alignItems="center" gap="18px">
+                <FormControl className="templates-test-select-temp" size="small"
+                  sx={{
+                    width: "244px",
+                    minWidth: "244px",
+                    flexShrink: 0,
+                    justifyContent: "flex-start",
+                    alignItems: "flex-start",
+                  }}>
+                  <Select
+                    value={selectedTemplateId}
+                    onChange={(e) => {
+                      const id = e.target.value as string;
+                      setSelectedTemplateId(id);
+
+                      setMessage("");
+                      setMessageError(false);
+
+                      const template = templates.find(
+                        (x) => x.id === Number(id)
+                      ) || null;
+
+                      setSelectedTemplate(template);
+                    }}
+                    disabled={message.trim().length > 0}
+                    displayEmpty
+                    MenuProps={{
+                      PaperProps: {
+                        sx: {
+                          maxHeight: "200px",
+                          maxWidth: "244px",
+                          overflowY: "auto",
+                          marginLeft: '14px',
+                          marginTop: '2px'
+                        },
+                      },
+                    }}
+                    renderValue={(value) =>
+                      value ? (
+                        <span
+                          style={{
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                            fontFamily: "Poppins",
+                          }}
+                        >
+                          {templates.find(
+                            (t) => t.id === Number(value)
+                          )?.name || ""}
+                        </span>
+                      ) : (
+                        <em style={{}}>
+                          {t("pages.testSMS.selectMessagePlaceholder")}
+                        </em>
+
+                      )
+                    }
+                    sx={{
+                      color: "#786E71",
+                      fontFamily: "Poppins",
+                      fontSize: "12px",
+                      fontStyle: "normal",
+                      fontWeight: 400,
+                      marginTop: "-5px",
+
+                      "& fieldset": {
+                        border: "none",
+                      },
+                    }}
+                  >
+
+                    {templates.map((template) => (
+                      <MenuItem
+                        key={template.id}
+                        value={template.id}
+                        sx={{
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          fontFamily: "Poppins",
+                          fontSize: '14px'
+                        }}
+                      >
+                        {template.name}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                <IconButton
+                  sx={{ p: 0 }}
+                  onClick={() => {
+                    if (!isViewButtonEnabled) return;
+
+                    const template = templates.find(
+                      (t) => t.id === Number(selectedTemplateId)
+                    );
+
+                    console.log("Plantilla seleccionada:", template);
+
+                    if (template) {
+                      setSelectedTemplate(template);
+                      setTimeout(() => setIsPreviewOpen(true), 0);
+                    }
+                  }}
+                  disabled={!isViewButtonEnabled}
+                >
+                  <Tooltip
+                    title="Visualizar"
+                    arrow
+                    placement="top"
+                    componentsProps={{
+                      tooltip: {
+                        sx: {
+                          backgroundColor: "rgba(0, 0, 0, 0.8)",
+                          color: "#CCC3C3",
+                          fontFamily: "Poppins, sans-serif",
+                          fontSize: "12px",
+                          padding: "6px 8px",
+                          borderRadius: "8px",
+                          boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.3)",
+                        },
+                      },
+                      arrow: {
+                        sx: {
+                          color: "rgba(0, 0, 0, 0.8)",
+                        },
+                      },
+                    }}
+                    PopperProps={{
+                      modifiers: [
+                        {
+                          name: "offset",
+                          options: {
+                            offset: [0, -12],
+                          },
+                        },
+                      ],
+                    }}
+                  >
+                    <img
+                      src={Iconeyesopen}
+                      style={{ color: isViewButtonEnabled ? "#7B354D" : "#C4C4C4" }}
+                    />
+                  </Tooltip>
+                </IconButton>
+              </Box>
+            </Box>
+
+            <Box className="templates-test-buttons">
+              <SecondaryButton
+                text={t('pages.testSMS.clear')}
+                onClick={() => {
+                  setSelectedTemplate(null);
+                  setFromNumber('');
+                  setToNumber('');
+                  setSelectedTemplateId('');
+                  setMessage('');
+                  setMessageError(false);
+                  setToNumberError(false);
+                }}
+              />
+              <MainButton
+                text={t('pages.testSMS.send')}
+                onClick={() => {
+                  handleSend();
+                }}
+                isLoading={Loading}
+                disabled={
+                  !fromNumber ||
+                  (selectedTemplateId ? !canSendTemplateSms : fromNumber === 'short' ? !canSendShortSms : !canSendLongSms) ||
+                  toNumber.trim().length === 0 ||
+                  toNumberError ||
+                  messageError ||
+                  (
+                    !selectedTemplateId &&
+                    message.trim().length === 0
+                  )
+                }
+              />
+            </Box>
+          </Box>
+
 
         </Box>
-        <Box display="flex" justifyContent="center" mt={-8} gap={3} marginLeft={"280px"}>
-          <SecondaryButton
-            text={t('pages.testSMS.clear')}
-            onClick={() => {
-              setSelectedTemplate(null);
-              setFromNumber('');
-              setToNumber('');
-              setSelectedTemplateId('');
-              setMessage('');
-              setMessageError(false);
-              setToNumberError(false);
-            }}
-          />
-          <MainButton
-            text={t('pages.testSMS.send')}
-            onClick={() => {
-              handleSend();
-            }}
-            isLoading={Loading}
-            disabled={
-              !fromNumber ||
-              (selectedTemplateId ? !canSendTemplateSms : fromNumber === 'short' ? !canSendShortSms : !canSendLongSms) ||
-              toNumber.trim().length === 0 ||
-              toNumberError ||
-              messageError ||
-              (
-                !selectedTemplateId &&
-                message.trim().length === 0
-              )
-            }
-          />
-        </Box>
+
       </Box>
       <Modal open={isPreviewOpen} onClose={() => setIsPreviewOpen(false)}>
         <Box

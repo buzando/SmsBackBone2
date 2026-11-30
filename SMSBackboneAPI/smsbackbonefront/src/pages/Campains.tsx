@@ -109,6 +109,9 @@ import { Joyride, EVENTS, STATUS, type EventData, type Step } from 'react-joyrid
 import { joyrideBaseStyles } from '../components/commons/CSS/joyrideBaseStyles';
 import { purple, red } from '@mui/material/colors';
 import { removeAccents } from '../utils/textsanitizier';
+import CheckboxSelect from "../assets/CheckboxSelect.svg";
+import CheckboxDefault from "../assets/CheckboxDefault.svg";
+import '../components/commons/CSS/Templates.css';
 interface Horario {
   titulo: string;
   start: Date | null;
@@ -292,6 +295,7 @@ const Campains: React.FC = () => {
   const [loadingPage, setLoadingPage] = useState(false);
   const [selectedCampaignId, setSelectedCampaignId] = useState<number | null>(null);
   const [allowConcatenation, setAllowConcatenation] = useState(false);
+  const [allowSpecialCharacters, setAllowSpecialCharacters] = useState(false);
   const [autoStart, setAutoStart] = useState(false);
   const [sampleData, setSampleData] = useState<Record<string, string>>({});
   const [openPicker, setOpenPicker] = useState<{
@@ -1862,7 +1866,9 @@ const Campains: React.FC = () => {
           numberType: tipoNumero === 'corto' ? 1 : 2,
           createdDate: new Date().toISOString(),
           concatenate: shouldConcatenate,
-          shortenUrls: shouldShortenUrls
+          shortenUrls: shouldShortenUrls,
+          Concatenated: allowConcatenation,
+          SpecialCharacters: allowSpecialCharacters
         },
         campaignSchedules: horarios.map((h, index) => ({
           startDateTime: toLocalISOString(h.start!),
@@ -2510,6 +2516,7 @@ const Campains: React.FC = () => {
       setTipoMensaje('escrito');
       setSelectedTemplate(undefined);
       setMensajeTexto('');
+
       return;
     }
 
@@ -4618,14 +4625,13 @@ const Campains: React.FC = () => {
             borderRadius: "12px",
             padding: "32px",
             boxSizing: "border-box",
+            //BORRAR LEFT 28%
+            //left: '28%'
           }
         }}
       >
-        <Box
-          sx={{
-            height: "110px"
-          }}
-        >
+        <Box sx={{ height: "110px", }}>
+
           <DialogTitle
             sx={{
               fontFamily: "Poppins",
@@ -4675,7 +4681,7 @@ const Campains: React.FC = () => {
 
                 return (
                   <React.Fragment key={label}>
-                    <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: "90px" }}>
+                    <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: "90px", }}>
                       <Box
                         sx={{
                           width: "28px",
@@ -7437,154 +7443,170 @@ const Campains: React.FC = () => {
                     value={mensajeTexto}
                     onChange={(value) => setMensajeTexto(removeAccents(value))}
                     allowConcatenation={allowConcatenation}
+                    allowSpecialCharacters={allowSpecialCharacters}
                     sampleData={sampleData}
                   />
 
                   {/* Opciones adicionales debajo */}
-                  <Box>
-                    <Box sx={{ display: "flex", flexDirection: "column", gap: -2, marginTop: "-25px" }}>
-                      {/* 
-                      <FormControlLabel
-                        control={
-                          <Checkbox
-                            checked={allowConcatenation}
-                            onChange={(e) => setAllowConcatenation(e.target.checked)}
-                            checkedIcon={
-                              <Box
-                                sx={{
-                                  width: '24px',
-                                  height: '24px',
-                                  position: 'relative',
-                                  marginTop: '0px',
-                                  marginLeft: '0px',
-                                }}
-                              >
-                                <img
-                                  src={IconCheckBox1}
-                                  alt="Seleccionado"
-                                  style={{ width: '24px', height: '24px' }}
-                                />
-                              </Box>
-                            }
-                            sx={{
-                              color: "#786F72",
-                              '&.Mui-checked': {
-                                color: "#8F4D63",
-                              },
-                            }}
-                          />
-                        }
-                        label="Concatenar mensajes con más de 160 caracteres"
-                        sx={{
-                          fontFamily: "Poppins",
-                          '& .MuiFormControlLabel-label': {
-                            fontFamily: "Poppins",
-                            fontSize: "14px",
-                            color: "#786F72",
-                          },
-                          '& .Mui-checked + .MuiFormControlLabel-label': {
-                            color: "#8F4D63",
-                          },
-                        }}
-                      />
-*/}
+                  <Box sx={{ display: 'flex', flexDirection: "column", alignItems: "flex-start", width: "100%", height: '100%' }}>
+                    <Box sx={{
+                      display: 'flex',
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      width: '528px',
+                      mt: 1
+                    }}>
+
                       <Box
                         sx={{
-                          display: "flex",
-                          flexDirection: "column",
-                          width: "300px",
-                          marginTop: "-35px",
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'flex-start',
+                          justifyContent: 'flex-start',
                         }}
                       >
-                        <FormControlLabel
-                          control={
-                            <Checkbox
-                              checkedIcon={
-                                <Box
-                                  sx={{
-                                    width: '24px',
-                                    height: '24px',
-                                    position: 'relative',
-                                    marginTop: '0px',
-                                    marginLeft: '0px',
-                                  }}
-                                >
-                                  <img
-                                    src={IconCheckBox1}
-                                    alt="Seleccionado"
-                                    style={{ width: '24px', height: '24px' }}
-                                  />
-                                </Box>
-                              }
-                              sx={{
-                                color: "#786F72",
-                                '&.Mui-checked': {
-                                  color: "#8F4D63",
-                                },
-                              }}
-                            />
-                          }
-                          label="Acortar URLs en el mensaje"
-                          sx={{
-                            fontFamily: "Poppins",
-                            '& .MuiFormControlLabel-label': {
-                              fontFamily: "Poppins",
-                              fontSize: "14px",
-                              color: "#786F72",
-                            },
-                            '& .Mui-checked + .MuiFormControlLabel-label': {
-                              color: "#8F4D63",
-                            },
-                          }}
-                        />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <Checkbox
+                            icon={
+                              <img src={CheckboxDefault} alt="UnChecked" style={{ width: 20, height: 20, }} />
+                            }
+                            checkedIcon={
+                              <img src={CheckboxSelect} alt="Checked" style={{ width: 20, height: 20 }} />
+                            }
+                            sx={{
+                              p: 0.5,
+                              color: "#8A8185",
+                              "&.Mui-checked": { color: "#8F4D63" },
+                            }}
+                          />
+                          <Typography className='templates-text' sx={{ color: '#574B4F' }}>
+                            Acortar URLs en el mensaje
+                          </Typography>
+                        </Box>
 
-                        <FormControlLabel
-                          control={
-                            <Checkbox
-                              checkedIcon={
-                                <Box
-                                  sx={{
-                                    width: '24px',
-                                    height: '24px',
-                                    position: 'relative',
-                                    marginTop: '0px',
-                                    marginLeft: '0px',
-                                  }}
-                                >
-                                  <img
-                                    src={IconCheckBox1}
-                                    alt="Seleccionado"
-                                    style={{ width: '24px', height: '24px' }}
-                                  />
-                                </Box>
-                              }
-                              sx={{
-                                color: "#786F72",
-                                '&.Mui-checked': {
-                                  color: "#8F4D63",
-                                },
-                              }}
-                              checked={saveAsTemplate}
-                              onChange={(e) => setSaveAsTemplate(e.target.checked)}
-                            />
-                          }
-                          label="Guardar como plantilla"
-                          sx={{
-                            fontFamily: "Poppins",
-                            '& .MuiFormControlLabel-label': {
-                              fontFamily: "Poppins",
-                              fontSize: "14px",
-                              color: "#786F72",
-                            },
-                            '& .Mui-checked + .MuiFormControlLabel-label': {
-                              color: "#8F4D63",
-                            },
-                          }}
-                        />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <Checkbox checked={saveAsTemplate} onChange={(e) => setSaveAsTemplate(e.target.checked)}
+                            icon={
+                              <img src={CheckboxDefault} alt="UnChecked" style={{ width: 20, height: 20, }} />
+                            }
+                            checkedIcon={
+                              <img src={CheckboxSelect} alt="Checked" style={{ width: 20, height: 20 }} />
+                            }
+                            sx={{
+                              p: 0.5,
+                              color: "#8A8185",
+                              "&.Mui-checked": { color: "#8F4D63" },
+                            }}
+                          />
+                          <Typography className='templates-text' sx={{ color: saveAsTemplate ? '#8F4D63' : '#574B4F' }}>
+                            Guardar como plantilla
+                          </Typography>
+                        </Box>
+
                       </Box>
+
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'flex-start',
+                          justifyContent: 'flex-start',
+                        }}
+                      >
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+
+                          <Checkbox checked={allowConcatenation} onChange={(e) => setAllowConcatenation(e.target.checked)}
+                            icon={
+                              <img src={CheckboxDefault} alt="UnChecked" style={{ width: 20, height: 20 }} />
+                            }
+                            checkedIcon={
+                              <img src={CheckboxSelect} alt="Checked" style={{ width: 20, height: 20 }} />
+                            }
+                            sx={{
+                              p: 0.5,
+                              color: "#8A8185",
+                              "&.Mui-checked": { color: "#8F4D63" },
+                            }}
+                          />
+                          <Typography className='templates-text' sx={{ color: allowConcatenation ? '#8F4D63' : '#574B4F' }}>
+                            Mensaje concatenado
+                          </Typography>
+
+                          <Tooltip
+                            title={
+                              <Box className='templates-tooltip-one'>
+                                <Typography className='templates-tooltip-two'>
+                                  Mensaje con más de 160<br />
+                                  caracteres que se divide en 3<br />
+                                  partes. Cada parte se cobra<br />
+                                  por separado.
+                                </Typography>
+                              </Box>
+                            }
+                            placement="top"
+                            componentsProps={{
+                              tooltip: {
+                                sx: {
+                                  backgroundColor: "transparent",
+                                  padding: 0,
+
+                                },
+                              },
+                            }}
+                          >
+                            <img src={infoicon} alt={"info"} style={{ width: 24, height: 24 }} />
+                          </Tooltip>
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <Checkbox checked={allowSpecialCharacters} onChange={(e) => setAllowSpecialCharacters(e.target.checked)}
+                            icon={
+                              <img src={CheckboxDefault} alt="UnChecked" style={{ width: 20, height: 20, }} />
+                            }
+                            checkedIcon={
+                              <img src={CheckboxSelect} alt="Checked" style={{ width: 20, height: 20 }} />
+                            }
+                            sx={{
+                              p: 0.5,
+                              color: "#8A8185",
+                              "&.Mui-checked": { color: "#8F4D63" },
+                            }}
+                          />
+                          <Typography className='templates-text' sx={{ color: allowSpecialCharacters ? '#8F4D63' : '#574B4F' }}>
+                            Caracteres especiales
+                          </Typography>
+                          <Tooltip
+                            title={
+                              <Box className='templates-tooltip-one'>
+                                <Typography className='templates-tooltip-two'>
+                                  Límite de 70 caracteres por<br />
+                                  mensaje: aplicable al<br />
+                                  ingresar tildes, símbolos o<br />
+                                  caracteres especiales.
+                                </Typography>
+                              </Box>
+                            }
+                            placement="top"
+                            componentsProps={{
+                              tooltip: {
+                                sx: {
+                                  backgroundColor: "transparent",
+                                  padding: 0,
+
+                                },
+                              },
+                            }}
+                          >
+                            <img src={infoicon} alt={"info"} style={{ width: 24, height: 24 }} />
+                          </Tooltip>
+                        </Box>
+
+                      </Box>
+
                     </Box>
+
                     {saveAsTemplate && (
-                      <>
+                      <Box sx={{ display: 'flex', flexDirection: "column", alignItems: "flex-start", minWidth: "380px", maxWidth: "380px" }}>
                         <Typography
                           sx={{
                             fontFamily: "Poppins",
@@ -7646,7 +7668,6 @@ const Campains: React.FC = () => {
                           }}
                           onChange={(e) => setTemplateName(e.target.value)}
                           sx={{
-                            width: "500px",
                             backgroundColor: "#FFFFFF",
                             borderRadius: "8px",
                             '& .MuiOutlinedInput-root': {
@@ -7663,28 +7684,28 @@ const Campains: React.FC = () => {
                             },
                           }}
                         />
-                      </>
+                      </Box>
                     )}
                   </Box>
                 </Box>
               ) : (
                 // 🔵 CONTENIDO PLANTILLA
-                <TemplateViewer
-                  templates={templates}
-                  value={mensajeTexto}
-                  onChange={setMensajeTexto}
-                  onSelectTemplateId={(id) => {
-                    const tpl = templates.find(t => t.id === id);
-                    setSelectedTemplate(tpl);
-                  }}
-                  dynamicVariables={selectedVariables}
-                />
-
-
+                <Box sx={{ display: 'flex', flexDirection: "column", alignItems: "flex-start", width: "100%", height: '100%', padding: '24px 0px 0px 0px' }}>
+                  <TemplateViewer
+                    templates={templates}
+                    value={mensajeTexto}
+                    onChange={setMensajeTexto}
+                    onSelectTemplateId={(id) => {
+                      const tpl = templates.find(t => t.id === id);
+                      setSelectedTemplate(tpl);
+                    }}
+                    dynamicVariables={selectedVariables}
+                  />
+                </Box>
               )}
             </>
           )}
-          {/*Configuraciones Avanzadas en crar campaña SMS*/}
+          {/* Configuraciones Avanzadas en crar campaña SMS*/}
           {activeStep === 2 && (
             <Box sx={{
               mt: 2.5,

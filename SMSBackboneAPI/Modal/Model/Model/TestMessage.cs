@@ -28,5 +28,8 @@ namespace Modal.Model.Model
 
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public string? IdBackBone { get; set; }
+        public int? RoomId { get; set; }
+        public bool Concatenated { get; set; }
+        public bool SpecialCharacters { get; set; }
     }
 }

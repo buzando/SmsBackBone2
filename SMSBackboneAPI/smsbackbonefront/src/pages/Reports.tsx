@@ -79,6 +79,9 @@ interface ReporteGlobal {
     Cost: string;
     Type: string;
     SentAt?: string;
+    Concatenated: boolean;
+    CantidadCaracteres?: number;
+
 }
 
 interface ReporteSMS {
@@ -372,6 +375,8 @@ const Reports: React.FC = () => {
             Status: item.status,
             Type: item.type,
             User: item.user,
+            Concatenated: item.concatenated,
+            CantidadCaracteres: item.cantidadCaracteres,
         }));
     };
 
@@ -1532,6 +1537,12 @@ const Reports: React.FC = () => {
                                     <th style={{ padding: '0px', fontWeight: 500, position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, }}>
                                         Tipo
                                     </th>
+                                    <th style={{ padding: '0px', fontWeight: 500, position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, }}>
+                                        Caracteres enviados total
+                                    </th>
+                                    <th style={{ padding: '0px', fontWeight: 500, position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, }}>
+                                        Caracteres especiales
+                                    </th>
                                 </tr>
                             </thead>
 
@@ -1747,6 +1758,32 @@ const Reports: React.FC = () => {
                                                 textOverflow: 'ellipsis',
                                             }}>
                                                 {recarga.Type}
+                                            </td>
+                                            <td style={{
+                                                padding: '0 15px',
+                                                fontFamily: 'Poppins, sans-serif',
+                                                fontSize: '13px',
+                                                color: '#574B4F',
+                                                letterSpacing: "0.03",
+                                                textAlign: 'left',
+                                                whiteSpace: 'nowrap',
+                                                overflow: 'hidden',
+                                                textOverflow: 'ellipsis',
+                                            }}>
+                                                {recarga.CantidadCaracteres ?? "N/A"}
+                                            </td>
+                                            <td style={{
+                                                padding: '0 15px',
+                                                fontFamily: 'Poppins, sans-serif',
+                                                fontSize: '13px',
+                                                color: '#574B4F',
+                                                letterSpacing: "0.03",
+                                                textAlign: 'left',
+                                                whiteSpace: 'nowrap',
+                                                overflow: 'hidden',
+                                                textOverflow: 'ellipsis',
+                                            }}>
+                                                {recarga.Concatenated ? "Con caracteres especiales" : "Sin caracteres especiales"}
                                             </td>
 
                                         </tr>
