@@ -1825,6 +1825,7 @@ cfg.CreateMap<Modal.Model.Model.Users, UserDto>()
                             blacklist = false,
                             paymentSettings = false,
                             userAdministration = false,
+                            campaignDemo = false,
                             createDate = DateTime.Now,
                             updateDate = null
                         };
@@ -1859,6 +1860,10 @@ cfg.CreateMap<Modal.Model.Model.Users, UserDto>()
 
                         case "userAdministration":
                             completed = onboarding.userAdministration;
+                            break;
+
+                        case "campaignDemo":
+                            completed = onboarding.campaignDemo;
                             break;
 
                         default:
@@ -1906,6 +1911,7 @@ cfg.CreateMap<Modal.Model.Model.Users, UserDto>()
                             blacklist = false,
                             paymentSettings = false,
                             userAdministration = false,
+                            campaignDemo = false,
                             createDate = DateTime.Now,
                             updateDate = null
                         };
@@ -1938,6 +1944,10 @@ cfg.CreateMap<Modal.Model.Model.Users, UserDto>()
 
                         case "userAdministration":
                             onboarding.userAdministration = true;
+                            break;
+
+                        case "campaignDemo":
+                            onboarding.campaignDemo = true;
                             break;
 
                         default:

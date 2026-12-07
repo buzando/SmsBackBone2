@@ -17,6 +17,7 @@ namespace Modal.Model.Model
         public bool blacklist { get; set; }
         public bool paymentSettings { get; set; }
         public bool userAdministration { get; set; }
+        public bool campaignDemo { get; set; }
 
         public DateTime? createDate { get; set; }
         public DateTime? updateDate { get; set; }

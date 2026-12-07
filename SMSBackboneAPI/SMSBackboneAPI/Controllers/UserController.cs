@@ -1937,7 +1937,8 @@ namespace SMSBackboneAPI.Controllers
             "campaigns",
             "blacklist",
             "paymentSettings",
-            "userAdministration"
+            "userAdministration",
+            "campaignDemo"
         };
 
                 if (!validOnboardings.Contains(onboardingName))

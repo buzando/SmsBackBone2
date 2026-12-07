@@ -31,7 +31,7 @@ namespace Business
                 return 0;
             }
         }
-        public string CreateCampaign(Campaigns campaign, bool SaveAsTemplate, string TemplateName)
+        public string CreateCampaign(Campaigns campaign, bool SaveAsTemplate, string TemplateName, bool Concatenated, bool SpecialCharacters)
         {
             try
             {
@@ -57,7 +57,9 @@ namespace Business
                             Name = TemplateName,
                             Message = campaign.Message,
                             IdRoom = campaign.RoomId,
-                            CreationDate = DateTime.Now
+                            CreationDate = DateTime.Now,
+                            Concatenated = Concatenated,
+                            SpecialCharacters = SpecialCharacters
                         };
 
                         ctx.Template.Add(newTemplate);

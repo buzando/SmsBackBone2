@@ -1537,7 +1537,7 @@ const Reports: React.FC = () => {
                                     <th style={{ padding: '0px', fontWeight: 500, position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, }}>
                                         Tipo
                                     </th>
-                                    <th style={{ padding: '0px', fontWeight: 500, position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, }}>
+                                    <th style={{ padding: '0px', fontWeight: 500, position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, whiteSpace: 'nowrap' }}>
                                         Caracteres enviados total
                                     </th>
                                     <th style={{ padding: '0px', fontWeight: 500, position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, }}>
@@ -1765,7 +1765,7 @@ const Reports: React.FC = () => {
                                                 fontSize: '13px',
                                                 color: '#574B4F',
                                                 letterSpacing: "0.03",
-                                                textAlign: 'left',
+                                                textAlign: 'center',
                                                 whiteSpace: 'nowrap',
                                                 overflow: 'hidden',
                                                 textOverflow: 'ellipsis',
@@ -1778,7 +1778,7 @@ const Reports: React.FC = () => {
                                                 fontSize: '13px',
                                                 color: '#574B4F',
                                                 letterSpacing: "0.03",
-                                                textAlign: 'left',
+                                                textAlign: 'center',
                                                 whiteSpace: 'nowrap',
                                                 overflow: 'hidden',
                                                 textOverflow: 'ellipsis',

@@ -153,7 +153,12 @@ const DynamicCampaignText: React.FC<Props> = ({
 
       const span = createChip(match[1]);
       editor.appendChild(span);
-      editor.appendChild(document.createTextNode('\u00A0'));
+
+      const nextCharacter = raw[variableRegex.lastIndex];
+
+      if (nextCharacter && !/\s/.test(nextCharacter)) {
+        editor.appendChild(document.createTextNode('\u00A0'));
+      }
 
       lastIndex = match.index + match[0].length;
     }
@@ -264,18 +269,18 @@ const DynamicCampaignText: React.FC<Props> = ({
   };
 
 
+
   const handleInsertVariable = (variable: string) => {
     if (!editorRef.current) return;
 
     const editor = editorRef.current;
     const chip = createChip(variable);
-    const space = document.createTextNode('\u00A0');
 
-    // Validar que la variable no supere el límite
     const currentText = value;
     const variableText = `{${variable}}`;
 
     const selection = window.getSelection();
+
     const selectedTextLength =
       selection && !selection.isCollapsed
         ? selection.toString().length
@@ -284,9 +289,7 @@ const DynamicCampaignText: React.FC<Props> = ({
     const availableLength =
       maxLength - (currentText.length - selectedTextLength);
 
-    if (variableText.length > availableLength) {
-      return;
-    }
+    if (variableText.length > availableLength) return;
 
     let range: Range;
 
@@ -294,7 +297,7 @@ const DynamicCampaignText: React.FC<Props> = ({
       const currentRange = selection.getRangeAt(0);
 
       if (editor.contains(currentRange.commonAncestorContainer)) {
-        range = currentRange;
+        range = currentRange.cloneRange();
       } else {
         range = document.createRange();
         range.selectNodeContents(editor);
@@ -306,31 +309,57 @@ const DynamicCampaignText: React.FC<Props> = ({
       range.collapse(false);
     }
 
-    selection?.removeAllRanges();
-    selection?.addRange(range);
+    // Evitar insertar dentro de otro chip.
+    let node: Node | null = range.startContainer;
 
-    const fragment = document.createDocumentFragment();
-    fragment.appendChild(chip);
-    fragment.appendChild(space);
+    while (node && node !== editor) {
+      if (
+        node.nodeType === Node.ELEMENT_NODE &&
+        (node as HTMLElement).getAttribute('contenteditable') === 'false'
+      ) {
+        range.setStartAfter(node);
+        range.collapse(true);
+        break;
+      }
 
-    const lastNode = fragment.lastChild;
+      node = node.parentNode;
+    }
 
     range.deleteContents();
+
+    const needsSpaceBefore =
+      range.startContainer.nodeType === Node.TEXT_NODE &&
+        range.startOffset > 0
+        ? !/\s$/.test(range.startContainer.textContent || '')
+        : true;
+
+    const fragment = document.createDocumentFragment();
+
+    if (needsSpaceBefore) {
+      fragment.appendChild(document.createTextNode('\u00A0'));
+    }
+
+    fragment.appendChild(chip);
+
+    const spaceAfter = document.createTextNode('\u00A0');
+    fragment.appendChild(spaceAfter);
+
     range.insertNode(fragment);
 
-    if (lastNode && selection) {
-      range.setStartAfter(lastNode);
-      range.setEndAfter(lastNode);
-      selection.removeAllRanges();
-      selection.addRange(range);
-    }
+    range.setStartAfter(spaceAfter);
+    range.collapse(true);
+
+    selection?.removeAllRanges();
+    selection?.addRange(range);
 
     updateRawText();
   };
 
 
+
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    e.stopPropagation();
 
     const variable = e.dataTransfer.getData('text/plain');
 
@@ -341,6 +370,7 @@ const DynamicCampaignText: React.FC<Props> = ({
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
   };
 
   const handleBeforeInput = (e: React.FormEvent<HTMLDivElement>) => {
@@ -532,7 +562,6 @@ const DynamicCampaignText: React.FC<Props> = ({
         width: '100%',
         paddingTop: '12px',
         height: '350px',
-        //backgroundColor: 'cyan'
       }}
     >
       <Typography
@@ -553,7 +582,6 @@ const DynamicCampaignText: React.FC<Props> = ({
           justifyContent: 'space-between',
           alignItems: 'center',
           width: '100%',
-          //backgroundColor: 'violet'
         }}
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: '4px', }}>
@@ -584,8 +612,11 @@ const DynamicCampaignText: React.FC<Props> = ({
               onCompositionStart={handleCompositionStart}
               onCompositionEnd={handleCompositionEnd}
               onPaste={handlePaste}
-              onDrop={handleDrop}
+              onDragEnter={(e) => {
+                e.preventDefault();
+              }}
               onDragOver={handleDragOver}
+              onDrop={handleDrop}
               onBeforeInput={handleBeforeInput}
               suppressContentEditableWarning
               sx={{
@@ -762,11 +793,22 @@ const DynamicCampaignText: React.FC<Props> = ({
                     </Typography>
                   </Box>)}
 
+                {value.length >= maxLength - 30 &&
+                  value.length < maxLength &&
+                  !isTypingLimitExceeded &&
+                  !isPasteLimitExceeded && (
+                    <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC', ml: 0.5 }}>
+                      <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal', whiteSpace: 'pre-line' }}>
+                        Límite de caracteres próximo. Acorta el texto para
+                        asegurar que las variables se carguen correctamente.
+                      </Typography>
+                    </Box>)}
+
               </Box>
               {allowConcatenation && (
                 <Typography sx={{
                   fontFamily: 'Poppins', fontSize: '12px', fontWeight: 400, lineHeight: 'normal', textAlign: 'right',
-                  color: value.length > 0 ? '#8F4D63' : '#9E9E9E',
+                  color: value.length > 0 ? '#8F4D63' : '#9E9E9E', whiteSpace: 'nowrap',
                 }}>
                   Mensajes concatenados: {concatenatedMessages}/3
                 </Typography>)}
@@ -832,9 +874,10 @@ const DynamicCampaignText: React.FC<Props> = ({
               <Button
                 key={i}
                 draggable
-                onDragStart={(e) =>
-                  e.dataTransfer.setData('text/plain', variable)
-                }
+                onDragStart={(e) => {
+                  e.dataTransfer.setData('text/plain', variable);
+                  e.dataTransfer.effectAllowed = 'copy';
+                }}
                 onClick={() => handleInsertVariable(variable)}
                 sx={{
                   justifyContent: 'space-between',

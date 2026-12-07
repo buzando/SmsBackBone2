@@ -40,7 +40,7 @@ export default function TestSMS() {
   const [fromNumber, setFromNumber] = useState("");
   const [toNumber, setToNumber] = useState("");
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
-  const isViewButtonEnabled = toNumber && selectedTemplateId;
+  const isViewButtonEnabled = Boolean(selectedTemplateId);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<{ id: number, name: string, message: string } | null>(null);
   const [toNumberError, setToNumberError] = useState(false);
@@ -424,7 +424,6 @@ export default function TestSMS() {
 
         <Box className="templates-test-box" >
 
-          {/* Cosas de Mensaje */}
           <Box className="templates-test-box-one">
             <Typography
               sx={{
@@ -636,7 +635,7 @@ export default function TestSMS() {
                 </Tooltip>
               )}
             </Box>
-            {/* Organización - Mensajes de avisos */}
+
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '8px', width: '100%', ml: 1 }}>
               <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3px', justifyContent: 'space-between', width: '97%' }}>
                 <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3px' }}>
@@ -789,7 +788,6 @@ export default function TestSMS() {
 
           </Box>
 
-          {/* Cosas de Plantilla */}
           <Box className="templates-test-box-two">
 
             <Box className="templates-test-options">
@@ -825,33 +823,33 @@ export default function TestSMS() {
                     MenuProps={{
                       PaperProps: {
                         sx: {
-                          maxHeight: "200px",
+                          width: "244px",
                           maxWidth: "244px",
+                          maxHeight: "200px",
                           overflowY: "auto",
-                          marginLeft: '14px',
-                          marginTop: '2px'
                         },
                       },
                     }}
                     renderValue={(value) =>
                       value ? (
-                        <span
-                          style={{
+                        <Box
+                          sx={{
+                            width: "100%",
                             overflow: "hidden",
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",
                             fontFamily: "Poppins",
+                            fontSize: "12px",
                           }}
                         >
                           {templates.find(
                             (t) => t.id === Number(value)
                           )?.name || ""}
-                        </span>
+                        </Box>
                       ) : (
-                        <em style={{}}>
+                        <em>
                           {t("pages.testSMS.selectMessagePlaceholder")}
                         </em>
-
                       )
                     }
                     sx={{
@@ -861,6 +859,19 @@ export default function TestSMS() {
                       fontStyle: "normal",
                       fontWeight: 400,
                       marginTop: "-5px",
+
+                      width: "100%",
+                      maxWidth: "244px",
+
+                      "& .MuiSelect-select": {
+                        display: "block",
+                        width: "100%",
+                        maxWidth: "100%",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        boxSizing: "border-box",
+                      },
 
                       "& fieldset": {
                         border: "none",
@@ -873,11 +884,15 @@ export default function TestSMS() {
                         key={template.id}
                         value={template.id}
                         sx={{
+                          display: "block",
+                          width: "244px",
+                          maxWidth: "244px",
                           overflow: "hidden",
                           textOverflow: "ellipsis",
                           whiteSpace: "nowrap",
                           fontFamily: "Poppins",
-                          fontSize: '14px'
+                          fontSize: "14px",
+                          boxSizing: "border-box",
                         }}
                       >
                         {template.name}
@@ -987,27 +1002,45 @@ export default function TestSMS() {
       <Modal open={isPreviewOpen} onClose={() => setIsPreviewOpen(false)}>
         <Box
           sx={{
-            width: 500,
+            display: 'flex', alignItems: 'flex-start', flexDirection: 'column',
+            width: '556px', height: '417px',
             backgroundColor: 'white',
             borderRadius: 2,
             p: 3,
             mx: 'auto',
             my: '10%',
             fontFamily: 'Poppins',
-            outline: 'none',
+            outline: 'none', gap: '16px'
           }}
         >
-          <Typography fontWeight="600" fontSize="18px" color="#330F1B" mb={2}>
-            {t('pages.testSMS.preview')} <span style={{ color: '#7B354D' }}>{selectedTemplate?.name || ''}</span>
+          <Typography fontWeight="600" fontSize="18px" color="#330F1B" mb={0}>
+            {t('pages.testSMS.preview')} <span style={{ color: '#7B354D', fontFamily: "Poppins", fontWeight: "500" }}>{selectedTemplate?.name || ''}</span>
           </Typography>
 
-          <Box sx={{ backgroundColor: '#F8E7EC', borderRadius: 2, padding: 2, mb: 3 }}>
-            <Typography fontSize="15px" color="#3A3A3A">
+          <Box sx={{
+            backgroundColor: '#F2EBEDCC',
+            borderRadius: 2,
+            padding: 2,
+            width: '508px',
+            height: '300px',
+            maxHeight: '300px',
+            border: "2px solid #C6BFC299",
+            boxSizing: 'border-box',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            overflowWrap: 'anywhere',
+          }}>
+            <Typography fontSize="15px" color="#3A3A3A" fontFamily="Poppins" fontWeight="500"
+              sx={{
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'anywhere',
+                wordBreak: 'break-word',
+              }}>
               {selectedTemplate?.message || ''}
             </Typography>
           </Box>
 
-          <Box display="flex" justifyContent="space-between">
+          <Box display="flex" justifyContent="space-between" width="100%" alignItems="center">
             <SecondaryButton text={t('pages.testSMS.cancel')} onClick={() => setIsPreviewOpen(false)} />
             <MainButton text={t('pages.testSMS.send')} onClick={() => {
               handleSend();

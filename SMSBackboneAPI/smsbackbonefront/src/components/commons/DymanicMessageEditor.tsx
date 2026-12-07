@@ -1055,7 +1055,7 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
         )}
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '8px' }}>
-        <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3px', justifyContent: 'space-between', width: '100%' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3px', justifyContent: 'space-between', width: '100%', flexWrap: 'nowrap' }}>
           <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3px', mt: 1 }}>
             <Typography
               variant="caption"
@@ -1095,11 +1095,21 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
                   </Typography>
                 </Box>
               )}
+
+            {charCount >= maxCharactersRef.current - 30 &&
+              charCount < maxCharactersRef.current &&
+              !pasteExceededLimit && (
+                <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC', ml: 0.5 }}>
+                  <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal', whiteSpace: 'pre-line' }}>
+                    Límite de caracteres próximo. Acorta el texto para
+                    asegurar que las variables se carguen correctamente.
+                  </Typography>
+                </Box>)}
           </Box>
 
           {mensajeConcatenado && (
             <Typography sx={{
-              fontFamily: 'Poppins', fontSize: '12px', fontWeight: 400, lineHeight: 'normal', textAlign: 'right',
+              fontFamily: 'Poppins', fontSize: '12px', fontWeight: 400, lineHeight: 'normal', textAlign: 'right', whiteSpace: 'nowrap',
               color: charCount >= maxCharactersRef.current ? '#8F4D63' : charCount > 0 ? '#8F4D63' : '#9E9E9E',
             }}>
               Mensajes concatenados: {
@@ -1112,7 +1122,7 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
           )}
         </Box>
 
-        {mensajeConcatenado && pasteExceededLimit && (
+        {(mensajeConcatenado || caracterEspecial) && pasteExceededLimit && (
           <Box sx={{ display: 'flex', padding: '4px 8px', alignItems: 'center', borderRadius: '4px', backgroundColor: '#F2E9EC' }}>
             <Typography variant="caption" sx={{ fontFamily: 'Poppins', color: '#60293C', fontSize: '10px', fontWeight: 500, lineHeight: 'normal' }}>
               Límite de caracteres excedido. El texto pegado fue truncado.

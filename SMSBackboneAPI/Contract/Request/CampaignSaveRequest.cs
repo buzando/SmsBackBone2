@@ -16,5 +16,7 @@ namespace Contract.Request
         public string SessionId { get; set; } = string.Empty;
         public bool SaveAsTemplate { get; set; } = false;
         public string? TemplateName { get; set; }
+        public bool Concatenated { get; set; }
+        public bool SpecialCharacters { get; set; }
     }
 }

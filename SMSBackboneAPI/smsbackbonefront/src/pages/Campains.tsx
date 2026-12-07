@@ -111,6 +111,10 @@ import { purple, red } from '@mui/material/colors';
 import { removeAccents } from '../utils/textsanitizier';
 import CheckboxSelect from "../assets/CheckboxSelect.svg";
 import CheckboxDefault from "../assets/CheckboxDefault.svg";
+import InfoWitheIcon from "../assets/InfoWitheIcon.svg";
+import OpenUserGuideIcon from "../assets/OpenUserGuideIcon.svg";
+import CloseUserGuide from "../assets/CloseUserGuide.svg";
+import CircleCheckIcon from "../assets/CircleCheckIcon.svg";
 import '../components/commons/CSS/Templates.css';
 interface Horario {
   titulo: string;
@@ -126,6 +130,9 @@ export interface Template {
   message: string;
   creationDate: string; // DateTime en C# es string en JS/TS
   idRoom: number;
+  concatenated: boolean;
+  specialCharacters: boolean;
+
 }
 
 export interface BlackList {
@@ -277,7 +284,9 @@ const Campains: React.FC = () => {
   const [openDuplicateModal, setOpenDuplicateModal] = useState(false);
   const [duplicateName, setDuplicateName] = useState('');
   const [duplicateAutoStart, setDuplicateAutoStart] = useState(false);
+  const [showUserGuide, setShowUserGuide] = useState(false);
   const [editSelectedBlackListIds, setEditSelectedBlackListIds] = useState<number[]>([]);
+  const [showCampaignDemo, setShowCampaignDemo] = useState(false);
   const [duplicateHorarios, setDuplicateHorarios] = useState<DuplicateHorario[]>([
     {
       start: null,
@@ -530,6 +539,29 @@ const Campains: React.FC = () => {
       setRunCampaignTour(false);
     }
   };
+  const handleDemoComplete = async () => {
+    setShowUserGuide(true);
+    const usuario = localStorage.getItem("userData");
+
+    if (usuario) {
+      try {
+        const obj = JSON.parse(usuario);
+
+        await axios.post(
+          `${import.meta.env.VITE_API_COMPLETE_ONBOARDING}`,
+          {
+            idUser: obj.id ?? obj.Id,
+            onboardingName: "campaignDemo",
+          }
+        );
+      } catch (error) {
+        console.error("Error al guardar onboarding de campañas", error);
+      }
+    }
+
+    setRunCampaignTour(false);
+
+  };
   useEffect(() => {
     const validateCampaignOnboarding = async () => {
       const usuario = localStorage.getItem("userData");
@@ -582,6 +614,36 @@ const Campains: React.FC = () => {
 
     validateCampaignOnboarding();
   }, [loadingPage]);
+
+  const validateCampaignDemo = async () => {
+    const usuario = localStorage.getItem("userData");
+
+    if (!usuario) return;
+    if (loadingPage) return;
+
+    try {
+      const obj = JSON.parse(usuario);
+
+      const response = await axios.get(
+        `${import.meta.env.VITE_API_GET_ONBOARDING_STATUS}`,
+        {
+          params: {
+            idUser: obj.id ?? obj.Id,
+            onboardingName: "campaignDemo",
+          },
+        }
+      );
+
+      const isComplete = response.data?.completed;
+
+      setShowCampaignDemo(isComplete);
+
+
+    } catch (error) {
+      console.error("Error al validar onboarding de campañas", error);
+    }
+  };
+
 
   const handleChangeHorario = (
     index: number,
@@ -650,10 +712,6 @@ const Campains: React.FC = () => {
     if (tieneDato) vars.push("Dato");
     if (tieneID) vars.push("ID");
     setEditVariables(vars);
-
-    // (opcional) si tu API regresa esto:
-    //np setEditGuardarComoPlantilla(campaign.saveAsTemplate ?? false);
-    // setEditTemplateName(campaign.templateName ?? '');
 
     setOpenEditCampaignModal(true);
     setEditActiveStep(-1);
@@ -1632,6 +1690,7 @@ const Campains: React.FC = () => {
       fetchBlackLists();
     }
     resetUploadState();
+    validateCampaignDemo();
     setOpenCreateCampaignModal(true);
   };
 
@@ -1639,8 +1698,8 @@ const Campains: React.FC = () => {
     setLoadingTemplates(true);
     setLoading(true);
     const sessionId = crypto.randomUUID();
-    const createdBy = localStorage.getItem("userName") || "frontend"; // o ajústalo si usas otra clave
-    const sheetName = selectedSheet; // nombre de la hoja seleccionada
+    const createdBy = localStorage.getItem("userName") || "frontend";
+    const sheetName = selectedSheet;
     sessionIdRef.current = sessionId;
 
     try {
@@ -1733,6 +1792,9 @@ const Campains: React.FC = () => {
     setBase64File('');
     setActiveStep(-1);
     setCampaignName('');
+    setAllowConcatenation(false);
+    setAllowSpecialCharacters(false);
+
   };
 
   const resetDuplicateName = () => {
@@ -1877,7 +1939,7 @@ const Campains: React.FC = () => {
           order: index + 1
         })),
         campaignRecycleSetting: recycleEnabled ? {
-          typeOfRecords: recycleType, // 'todos' o 'rechazados'
+          typeOfRecords: recycleType,
           includeNotContacted: includeUncontacted,
           numberOfRecycles: recycleCount
         } : null,
@@ -1885,6 +1947,8 @@ const Campains: React.FC = () => {
         sessionId: sessionIdRef.current,
         saveAsTemplate: saveAsTemplate,
         templateName: templateName,
+        Concatenated: allowConcatenation,
+        SpecialCharacters: allowSpecialCharacters,
       };
 
       const response = await axios.post(
@@ -1960,18 +2024,15 @@ const Campains: React.FC = () => {
 
   const handleContinuarEditar = () => {
     if (editActiveStep === -1) {
-      // Ir al paso de mensaje (step 1)
+
       setEditActiveStep(1);
     } else if (editActiveStep === 1) {
-      // Ir al paso de configuraciones (step 2)
+
       setEditActiveStep(2);
-    } //else if (editActiveStep === 2) {
-    // Ir al último paso: guardar como plantilla
-    //handleEditCampaign();
-    //}
+    }
   };
 
-  //Guardado
+
   const handleGuardado = () => {
     handleEditCampaign();
   };
@@ -1979,7 +2040,7 @@ const Campains: React.FC = () => {
 
   const handleAtrasEditar = () => {
     if (editActiveStep === 1) {
-      // Ir al último paso: guardar como plantilla
+
       setEditActiveStep(-1)
     } else {
       setEditActiveStep(editActiveStep - 1)
@@ -2012,7 +2073,7 @@ const Campains: React.FC = () => {
 
   const handleCloseEditModal = () => {
     setOpenEditCampaignModal(false);
-    setEditActiveStep(0); // opcional: resetear pasos si es necesario
+    setEditActiveStep(0);
     setEditUsarListaNegra(false);
     setEditSelectedBlackListIds([]);
     closeCalendar();
@@ -2077,7 +2138,7 @@ const Campains: React.FC = () => {
         setShowChipBarAdd(true);
         setTimeout(() => setShowChipBarAdd(false), 3000);
         setOpenEditCampaignModal(false);
-        await fetchCampaigns(); // opcional: recargar campañas
+        await fetchCampaigns();
       }
     } catch (error) {
       setTitleErrorModal("Error al actualizar campaña");
@@ -2516,6 +2577,8 @@ const Campains: React.FC = () => {
       setTipoMensaje('escrito');
       setSelectedTemplate(undefined);
       setMensajeTexto('');
+      setAllowConcatenation(false);
+      setAllowSpecialCharacters(false);
 
       return;
     }
@@ -7330,107 +7393,284 @@ const Campains: React.FC = () => {
           {activeStep === 1 && (
             <>
               {!mensajeAceptado ? (
-                // 🔴 SELECCIÓN DE TIPO DE MENSAJE
-                <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 4, }}>
 
-                  <Typography sx={{ fontFamily: 'Poppins', fontSize: '18px', color: '#330F1B', textAlign: "center", mt: 3 }}>
-                    Seleccionar el tipo de mensaje.
-                  </Typography>
+                showUserGuide ? (
 
-                  <Box sx={{ display: "flex", flexDirection: "row", justifyContent: "center", gap: 5 }}>
-
-                    <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", }}>
-                      <Box sx={{ border: "2px solid #9B929599", borderRadius: "8px", width: "160px", height: "160px" }}
-                      >
-                        <FormControlLabel
-                          value="escrito"
-                          control={
-                            <Radio
-                              checked={tipoMensaje === "escrito"}
-                              onChange={() => setTipoMensaje("escrito")}
-                              sx={{
-                                color: "#574B4F",
-                                '&.Mui-checked': {
-                                  color: "#8F4D63",
-                                },
-                              }}
-                            />
-                          }
-                          label={
-                            <Box sx={{
-                              textAlign: "center", p: 2, mb: 6,
-                              borderColor: tipoMensaje === "escrito" ? "#8F4D63" : "#ccc",
-                              borderRadius: "12px", width: 120
-                            }}>
-                              <Typography variant="h6" sx={{
-                                color: "#8F4D63", marginLeft: "-180px",
-                                fontWeight: 600, fontSize: "30px"
-                              }}>
-                                Abc|
-                              </Typography>
-                            </Box>
-                          }
-                          labelPlacement="bottom"
-                          sx={{
-                            marginLeft: "110px",
-                            alignItems: 'flex-start',
+                  <Box sx={{ display: 'flex', flexDirection: 'column', }}>
+                    <Box className='templates-camp-guide-box-one' sx={{ display: "flex", flexDirection: "column", justifyContent: "center", overflow: 'hidden', width: '100%', mt: 3.5 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: '14px' }}>
+                        <img
+                          src={InfoWitheIcon}
+                          alt={"info"}
+                          style={{
+                            width: 24,
+                            height: 24,
+                            alignSelf: 'flex-start',
                           }}
                         />
-
-                      </Box>
-                      <Box>
-                        <Typography sx={{ fontFamily: "Poppins", fontWeight: 500, color: "#574B4F", mt: 2, textAlign: "center" }}>
-                          Escrito + variables
+                        <Typography className='templates-camp-guide-text-box' sx={{ flex: 1 }}>
+                          <span style={{ fontWeight: 600 }}>
+                            Requisitos para el envío de mensajes
+                          </span>
+                          {' '}
+                          Para prevenir errores en el envío, el contenido de los
+                          mensajes deberá cumplir con los siguientes lineamientos:
                         </Typography>
+                        <IconButton onClick={() => setShowUserGuide(false)}
+                          sx={{ alignSelf: 'flex-start', padding: 0, mt: -1, mr: -1 }}>
+                          <img src={CloseUserGuide} alt={"CloseGuide"} style={{ width: 24, height: 24 }} />
+                        </IconButton>
+                      </Box>
+                    </Box>
+                    <Box className='templates-camp-guide-box-two'
+                      sx={{ minHeight: '292px', maxHeight: '292px', maxWidth: '762px', overflowY: 'auto', overflowX: 'hidden' }}>
+                      <Box className='templates-camp-guide-text-box-two' sx={{ width: '728px', }}>
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', flexDirection: 'row', gap: '12px', paddingTop: '16px', ml: 2 }}>
+                          <img
+                            src={CircleCheckIcon}
+                            alt={"info"}
+                            style={{ width: 24, height: 24 }}
+                          />
+                          <Typography className='templates-camp-guide-text-tree' sx={{}}>
+                            La cantidad de caracteres permitidos al redactar un mensaje SMS depende del tipo de
+                            codificación que se utilice y de las opciones habilitadas en la configuración de la campaña.
+                          </Typography>
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', flexDirection: 'row', gap: '12px', ml: 4 }}>
+                          <img
+                            src={CircleCheckIcon}
+                            alt={"info"}
+                            style={{ width: 24, height: 24 }}
+                          />
+                          <Typography className='templates-camp-guide-text-tree' sx={{ whiteSpace: 'nowrap' }}>
+                            Existen dos tipos de codificación:<br />
+                            <Typography className='templates-camp-guide-text-tree' sx={{ whiteSpace: 'nowrap', ml: 1, mb: -2.2 }}>
+                              1. GSM 7-bit: Es la codificación estándar utilizada para mensajes SMS que contienen caracteres<br />
+                              convencionales, como letras sin acentos, números y símbolos compatibles con este formato.<br />
+                              • Mensaje normal (sin concatenar): permite hasta 160 caracteres.<br />
+                              • Mensaje concatenado: permite hasta 153 caracteres por segmento.<br /><br />
+
+                              2. UCS-2: Es la codificación utilizada cuando el mensaje contiene caracteres especiales que no<br />
+                              están contemplados en GSM 7-bit, como determinados acentos, símbolos o caracteres de<br />
+                              otros idiomas.<br />
+                              • Mensaje normal (sin concatenar): permite hasta 70 caracteres.<br />
+                              • Mensaje concatenado: permite hasta 67 caracteres por segmento.
+                            </Typography>
+                          </Typography>
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', flexDirection: 'row', gap: '12px', paddingTop: '16px', ml: 2 }}>
+                          <img
+                            src={CircleCheckIcon}
+                            alt={"info"}
+                            style={{ width: 24, height: 24 }}
+                          />
+                          <Typography className='templates-camp-guide-text-tree' sx={{ whiteSpace: 'nowrap' }}>
+                            Cada segmento tiene una capacidad de caracteres diferente, dependiendo de la codificación<br />
+                            utilizada.
+                          </Typography>
+                        </Box>
+
+                        <Box sx={{ display: 'flex', alignSelf: 'center', mt: -0.5 }}>
+                          <Box
+                            sx={{
+                              width: '496px',
+                              height: '134px',
+                              overflow: 'hidden',
+                              borderRadius: '10px',
+                            }}
+                          >
+                            <table className="templates-camp-guide-table">
+                              <colgroup>
+                                <col style={{ width: '102px' }} />
+                                <col style={{ width: '124px' }} />
+                                <col style={{ width: '157px' }} />
+                                <col style={{ width: '113px' }} />
+                              </colgroup>
+
+                              <thead>
+                                <tr style={{ height: '56px' }}>
+                                  <th>Codificación</th>
+                                  <th>Mensaje normal</th>
+                                  <th>Mensaje concatenado<br />(por segmento)</th>
+                                  <th>Máximo de 3<br />segmentos</th>
+                                </tr>
+                              </thead>
+
+                              <tbody>
+                                <tr style={{ height: '39px' }}>
+                                  <td>GSM 7-bit</td>
+                                  <td>160</td>
+                                  <td>153</td>
+                                  <td>459</td>
+                                </tr>
+
+                                <tr style={{ height: '39px' }}>
+                                  <td>UCS-2</td>
+                                  <td>70</td>
+                                  <td>67</td>
+                                  <td>201</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </Box>
+                        </Box>
+
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', flexDirection: 'row', gap: '12px', paddingTop: '16px', ml: 2 }}>
+                          <img
+                            src={CircleCheckIcon}
+                            alt={"info"}
+                            style={{ width: 24, height: 24 }}
+                          />
+                          <Typography className='templates-camp-guide-text-tree' sx={{ whiteSpace: 'nowrap', mt: -2 }}>
+                            Durante la redacción, el sistema actualizará el contador de caracteres para indicar la cantidad<br />
+                            disponible y descontar los caracteres utilizados, considerando la codificación y las opciones<br />
+                            habilitadas.
+                          </Typography>
+                        </Box>
                       </Box>
                     </Box>
 
-                    <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", }}>
-                      <Box sx={{ border: "2px solid #9B929599", borderRadius: "8px", width: "160px", height: "160px" }}>
-                        <FormControlLabel
-                          value="plantilla"
-                          control={
-                            <Radio checked={tipoMensaje === "plantilla"}
-                              onChange={() => setTipoMensaje("plantilla")}
-                              sx={{
-                                marginRight: "-113px", marginTop: "-2px", marginBottom: "4px",
-                                color: "#574B4F",
-                                '&.Mui-checked': {
-                                  color: "#8F4D63",
-                                },
-                              }}
-                            />}
-                          label={
-                            <Box sx={{
-                              textAlign: "center", p: 2, border: "3px solid",
-                              borderColor: tipoMensaje === "plantilla" ? "#8F4D63" : "#8F4D63",
-                              borderRadius: "6px", width: "123px", height: "37px", mt: 2, mb: 8, marginLeft: "1px"
-                            }}>
-                              <Box sx={{ marginLeft: "70px", marginTop: "-12px", }}>
-                                <img
-                                  src={IconArrowDown1}
-                                  alt="ArrowDown"
-                                  style={{
-                                    fontSize: 32, color: "#8F4D63",
-                                    width: 24,
-                                    height: 24,
-                                  }}
-                                />
-                              </Box>
-                            </Box>
-                          }
-                          labelPlacement="bottom"
-                        />
-                      </Box>
-                      <Box>
-                        <Typography sx={{ fontFamily: "Poppins", fontWeight: 500, color: "#574B4F", mt: 2, textAlign: "center" }}>
-                          Plantilla
-                        </Typography>
-                      </Box>
-                    </Box>
                   </Box>
 
-                </Box>
+                ) : (
+
+
+                  <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", overflow: 'hidden' }}>
+
+                    {!showCampaignDemo && (
+                      <Box className='templates-camp-guide-box ' sx={{ maxHeight: '95px', width: '100%', mt: 4 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', maxWidth: '524px', maxHeight: '63px' }}>
+                          <Typography className='templates-camp-guide-text' sx={{ fontWeight: 600 }}>
+                            Requisitos para el envío de mensajes
+                          </Typography>
+                          <Typography className='templates-camp-guide-text' sx={{ fontWeight: 500 }}>
+                            Para prevenir errores en el envío, el contenido de los mensajes deberá
+                            cumplir con los siguientes lineamientos.
+                          </Typography>
+                        </Box>
+                        <Box className='templates-camp-guide-button' sx={{ display: 'flex', flexDirection: 'row', minWidth: '196px' }}>
+                          <img
+                            src={InfoWitheIcon}
+                            alt={"info"}
+                            style={{ width: 24, height: 24 }}
+                          />
+                          <Typography className='templates-camp-guide-button-text' sx={{ whiteSpace: 'nowrap', mr: -0.5 }}>
+                            Guía de  uso
+                          </Typography>
+                          <IconButton onClick={() => handleDemoComplete()}>
+                            <img
+                              src={OpenUserGuideIcon}
+                              alt={"Open"}
+                              style={{ width: 16, height: 16 }}
+                            />
+                          </IconButton>
+                        </Box>
+                      </Box>)}
+
+                    <Typography sx={{
+                      fontFamily: 'Poppins', fontSize: '18px', color: '#330F1B', textAlign: "center", mb: 2,
+                      mt: 4,
+                    }}>
+                      Seleccionar el tipo de mensaje.
+                    </Typography>
+
+                    <Box sx={{ display: "flex", flexDirection: "row", justifyContent: "center", gap: 5 }}>
+
+                      <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", }}>
+                        <Box sx={{ border: "2px solid #9B929599", borderRadius: "8px", width: "160px", height: "160px" }}
+                        >
+                          <FormControlLabel
+                            value="escrito"
+                            control={
+                              <Radio
+                                checked={tipoMensaje === "escrito"}
+                                onChange={() => setTipoMensaje("escrito")}
+                                sx={{
+                                  color: "#574B4F",
+                                  '&.Mui-checked': {
+                                    color: "#8F4D63",
+                                  },
+                                }}
+                              />
+                            }
+                            label={
+                              <Box sx={{
+                                textAlign: "center", p: 2, mb: 6,
+                                borderColor: tipoMensaje === "escrito" ? "#8F4D63" : "#ccc",
+                                borderRadius: "12px", width: 120
+                              }}>
+                                <Typography variant="h6" sx={{
+                                  color: "#8F4D63", marginLeft: "-180px",
+                                  fontWeight: 600, fontSize: "30px"
+                                }}>
+                                  Abc|
+                                </Typography>
+                              </Box>
+                            }
+                            labelPlacement="bottom"
+                            sx={{
+                              marginLeft: "110px",
+                              alignItems: 'flex-start',
+                            }}
+                          />
+
+                        </Box>
+                        <Box>
+                          <Typography sx={{ fontFamily: "Poppins", fontWeight: 500, color: "#574B4F", mt: 2, textAlign: "center" }}>
+                            Escrito + variables
+                          </Typography>
+                        </Box>
+                      </Box>
+
+                      <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", }}>
+                        <Box sx={{ border: "2px solid #9B929599", borderRadius: "8px", width: "160px", height: "160px" }}>
+                          <FormControlLabel
+                            value="plantilla"
+                            control={
+                              <Radio checked={tipoMensaje === "plantilla"}
+                                onChange={() => setTipoMensaje("plantilla")}
+                                sx={{
+                                  marginRight: "-113px", marginTop: "-2px", marginBottom: "4px",
+                                  color: "#574B4F",
+                                  '&.Mui-checked': {
+                                    color: "#8F4D63",
+                                  },
+                                }}
+                              />}
+                            label={
+                              <Box sx={{
+                                textAlign: "center", p: 2, border: "3px solid",
+                                borderColor: tipoMensaje === "plantilla" ? "#8F4D63" : "#8F4D63",
+                                borderRadius: "6px", width: "123px", height: "37px", mt: 2, mb: 8, marginLeft: "1px"
+                              }}>
+                                <Box sx={{ marginLeft: "70px", marginTop: "-12px", }}>
+                                  <img
+                                    src={IconArrowDown1}
+                                    alt="ArrowDown"
+                                    style={{
+                                      fontSize: 32, color: "#8F4D63",
+                                      width: 24,
+                                      height: 24,
+                                    }}
+                                  />
+                                </Box>
+                              </Box>
+                            }
+                            labelPlacement="bottom"
+                          />
+                        </Box>
+                        <Box>
+                          <Typography sx={{ fontFamily: "Poppins", fontWeight: 500, color: "#574B4F", mt: 2, textAlign: "center" }}>
+                            Plantilla
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Box>
+
+                  </Box>
+
+                )
+
               ) : tipoMensaje === "escrito" ? (
                 <Box sx={{
                   display: 'flex', flexDirection: 'column',
@@ -7700,6 +7940,7 @@ const Campains: React.FC = () => {
                       setSelectedTemplate(tpl);
                     }}
                     dynamicVariables={selectedVariables}
+
                   />
                 </Box>
               )}

@@ -18,8 +18,8 @@ import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
 import './CSS/Templates.css';
 import IconInfoRol from '../../assets/IconInfoRol.svg';
 import infoicon from '../../assets/Icon-info.svg';
-import CheckboxSelect from "../../assets/CheckboxSelect.svg";
-import CheckboxDefault from "../../assets/CheckboxDefault.svg";
+import UnabledSelectedCheck from "../../assets/UnabledSelectedCheck.svg";
+import UnabledCheck from "../../assets/UnabledCheck.svg";
 
 interface Template {
   id: number;
@@ -27,6 +27,8 @@ interface Template {
   message: string;
   creationDate: string;
   idRoom: number;
+  concatenated: boolean;
+  specialCharacters: boolean;
 }
 
 type MessageToken = string | {
@@ -43,7 +45,7 @@ interface Props {
 }
 
 const CHIP_STYLES = {
-  unassignedDefaultBg: 'rgba(123, 53, 77, 0.50)',
+  unassignedDefaultBg: 'rgba(123, 53, 77, 0.7)',
   unassignedHoverBg: 'rgba(183, 146, 160, 0.95)',
   unassignedSelectedBg: '#C48098',
 
@@ -98,6 +100,19 @@ const TemplateViewer: React.FC<Props> = ({
   const [searchText, setSearchText] = useState('');
   const [selectedId, setSelectedId] = useState<string>('');
   const [charLimitExceeded, setCharLimitExceeded] = useState(false);
+  const [mensajeConcatenado, setMensajeConcatenado] = useState(false);
+  const [caracterEspecial, setCaracterEspecial] = useState(false);
+
+  const maxCharacters = mensajeConcatenado
+    ? (caracterEspecial ? 201 : 459)
+    : (caracterEspecial ? 70 : 160);
+
+  const charactersPerMessage = caracterEspecial ? 67 : 153;
+
+  const concatenatedMessages = Math.min(
+    Math.ceil(serializeTokens(tokens).length / charactersPerMessage),
+    3
+  );
 
   const editableRef = useRef<HTMLDivElement>(null);
 
@@ -139,7 +154,7 @@ const TemplateViewer: React.FC<Props> = ({
     const updatedText = serializeTokens(newTokens);
 
     onChange(updatedText);
-    setCharLimitExceeded(updatedText.length > 160);
+    setCharLimitExceeded(updatedText.length > maxCharacters);
   };
 
   const handleSelect = (id: string) => {
@@ -150,11 +165,18 @@ const TemplateViewer: React.FC<Props> = ({
     if (template) {
       const parsed = parseMessage(template.message);
 
-      // Al cargar plantilla, todas las variables arrancan como "sin asignar"
+      const newMaxCharacters = template.concatenated
+        ? (template.specialCharacters ? 201 : 459)
+        : (template.specialCharacters ? 70 : 160);
+
       setTokens(parsed);
       onChange(template.message);
       onSelectTemplateId?.(template.id);
-      setCharLimitExceeded(template.message.length > 160);
+
+      setCharLimitExceeded(template.message.length > newMaxCharacters);
+
+      setCaracterEspecial(template.specialCharacters);
+      setMensajeConcatenado(template.concatenated);
     }
 
     setAnchorEl(null);
@@ -200,7 +222,10 @@ const TemplateViewer: React.FC<Props> = ({
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: "column", alignItems: "flex-start", width: "100%", height: '100%', padding: '16px 0px 10px 0px', overflowY: 'auto' }}>
+    <Box sx={{
+      display: 'flex', flexDirection: "column", alignItems: "flex-start", width: "100%",
+      height: '100%', padding: '16px 0px 10px 0px', overflowY: 'auto', overflowX: 'hidden',
+    }}>
       <Typography
         sx={{
           fontFamily: 'Poppins',
@@ -239,9 +264,15 @@ const TemplateViewer: React.FC<Props> = ({
             borderRadius: '8px',
             fontFamily: 'Poppins',
             fontSize: '14px',
-            cursor: 'pointer',
             border: '1px solid #786E71',
             height: '56px',
+            cursor: 'pointer',
+            '& .MuiInputBase-input': {
+              cursor: 'pointer',
+            },
+            '& .MuiInputAdornment-root': {
+              cursor: 'pointer',
+            },
             "& input": {
               textAlign: "left",
               fontFamily: "Poppins",
@@ -274,6 +305,8 @@ const TemplateViewer: React.FC<Props> = ({
             setAnchorEl(null);
             setSearchText('');
           }}
+          autoFocus={false}
+          disableAutoFocusItem
           PaperProps={{
             style: {
               maxHeight: 300,
@@ -286,6 +319,12 @@ const TemplateViewer: React.FC<Props> = ({
               placeholder="Buscar mensaje..."
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
+              onKeyDownCapture={(e) => {
+                e.stopPropagation();
+              }}
+              onKeyUpCapture={(e) => {
+                e.stopPropagation();
+              }}
               fullWidth
               size="small"
               autoFocus
@@ -313,10 +352,21 @@ const TemplateViewer: React.FC<Props> = ({
               sx={{
                 backgroundColor: "#FFFFFF",
                 borderRadius: "8px",
-                border: searchText
-                  ? "1px solid #7B354D"
-                  : "1px solid #9B9295",
+                border: "1px solid #9B9295",
                 mb: 1,
+
+                "& .MuiOutlinedInput-root": {
+                  "& fieldset": {
+                    border: "1px solid #9B9295",
+                  },
+                  "&:hover fieldset": {
+                    border: "1px solid #9B9295",
+                  },
+                  "&.Mui-focused fieldset": {
+                    border: "1px solid #9B9295",
+                  },
+                },
+
                 "& .MuiInputBase-input": {
                   fontFamily: "Poppins !important",
                   fontSize: "14px",
@@ -378,67 +428,75 @@ const TemplateViewer: React.FC<Props> = ({
             </Typography>
           </Box>)}
 
-        <Box
-          ref={editableRef}
-          contentEditable={false}
-          suppressContentEditableWarning
-          sx={{
-            display: 'block',
-            backgroundColor: '#F8F8F8',
-            width: '100%',
-            borderRadius: '6px',
-            fontFamily: 'Poppins',
-            fontSize: '14px',
-            minHeight: '158px',
-            maxHeight: '158px',
-            padding: '16px 12px',
-            color: '#4C5961',
-            border: charLimitExceeded
-              ? '1px solid #833A53'
-              : '1px solid #9B9295',
-            whiteSpace: 'pre-wrap',
-            overflowWrap: 'anywhere',
-            outline: 'none',
-            lineHeight: "2.2",
-          }}
-        >
-          {tokens.map((token, index) =>
-            typeof token === 'string' ? (
-              <span key={index} style={{ whiteSpace: 'pre-wrap' }}>
-                {token}
-              </span>
-            ) : (
-              <Box
-                key={index}
-                data-type="chip"
-                data-var={token.variable}
-                contentEditable={false}
-                onClick={(e) => handleChipClick(index, e)}
-                sx={{
-                  ...getChipSx(token, currentIndex === index),
-                  color: '#FFFFFF',
-                  px: '8px',
-                  py: '0px',
-                  borderRadius: '6px',
-                  fontSize: '14px',
-                  fontWeight: 500,
-                  fontFamily: 'Poppins',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  userSelect: 'none',
-                  minHeight: '30px',
-                  margin: '0 3px 6px 3px',
-                  transition:
-                    'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease',
-                }}
-              >
-                <span>{`{{${token.variable}}}`}</span>
-              </Box>
-            )
-          )}
+        <Box sx={{
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'stretch',
+          padding: '16px 12px',
+          width: '100%',
+          border: '1px solid #9B9295',
+          borderRadius: '6px', gap: '2px',
+          minHeight: '100px',
+          maxHeight: '158px',
+          overflowY: 'auto', backgroundColor: '#F8F8F8'
+        }}>
+          <Box
+            ref={editableRef}
+            contentEditable={false}
+            suppressContentEditableWarning
+            sx={{
+              display: 'block',
+              fontFamily: 'Poppins',
+              fontSize: '14px',
+              color: '#4C5961',
+              minHeight: '150px',
+              maxHeight: '150px',
+              whiteSpace: 'pre-wrap',
+              overflowWrap: 'anywhere',
+              outline: 'none',
+              lineHeight: "2.2",
+              overflow: 'hidden'
+            }}
+          >
+            {tokens.map((token, index) =>
+              typeof token === 'string' ? (
+                <span key={index} style={{ whiteSpace: 'pre-wrap' }}>
+                  {token}
+                </span>
+              ) : (
+                <Box
+                  key={index}
+                  data-type="chip"
+                  data-var={token.variable}
+                  contentEditable={false}
+                  onClick={(e) => handleChipClick(index, e)}
+                  sx={{
+                    ...getChipSx(token, currentIndex === index),
+                    color: '#FFFFFF',
+                    px: '8px',
+                    py: '0px',
+                    borderRadius: '6px',
+                    fontSize: '14px',
+                    fontWeight: 500,
+                    fontFamily: 'Poppins',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    userSelect: 'none',
+                    minHeight: '30px',
+                    margin: '0 3px 6px 3px',
+                    transition:
+                      'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease',
+                  }}
+                >
+                  <span>{`{{${token.variable}}}`}</span>
+                </Box>
+              )
+            )}
+          </Box>
         </Box>
+
       </Box>
 
       <Popper
@@ -454,18 +512,11 @@ const TemplateViewer: React.FC<Props> = ({
         style={{ zIndex: 1500 }}
       >
         <ClickAwayListener onClickAway={closeChipDropdown}>
-          <Paper
-            sx={{
-              mt: 1,
-              p: 1,
-              width: 200,
-              zIndex: 1300,
-              borderRadius: '8px',
-              boxShadow: '0px 4px 12px rgba(0,0,0,0.16)',
-            }}
+          <Box className='templates-camp-variable-box'
+            sx={{ maxWidth: '230px', maxHeight: '172px', minWidth: '230px' }}
           >
             <TextField
-              placeholder="Buscar variable..."
+              placeholder="Buscar"
               size="small"
               fullWidth
               autoFocus
@@ -477,7 +528,7 @@ const TemplateViewer: React.FC<Props> = ({
                     <img
                       src={SearchIcon}
                       alt="buscar"
-                      style={{ width: 16, height: 16 }}
+                      style={{ width: 24, height: 24 }}
                     />
                   </InputAdornment>
                 ),
@@ -486,7 +537,7 @@ const TemplateViewer: React.FC<Props> = ({
                     <img
                       src={iconclose}
                       alt="cerrar"
-                      style={{ width: 16, height: 16, cursor: 'pointer' }}
+                      style={{ width: 24, height: 24, cursor: 'pointer' }}
                       onClick={(e) => {
                         e.stopPropagation();
                         setChipSearch('');
@@ -496,63 +547,102 @@ const TemplateViewer: React.FC<Props> = ({
                 ),
               }}
               sx={{
-                mb: 1,
+                maxWidth: '214px',
+                minWidth: '214px',
+                maxHeight: '40px',
+                minHeight: '40px',
+                alignSelf: 'center',
                 backgroundColor: '#FFFFFF',
                 borderRadius: '8px',
+
                 '& input': {
                   fontFamily: 'Poppins',
-                  fontSize: '14px',
+                  fontSize: '16px',
+                },
+
+                '& .MuiOutlinedInput-notchedOutline': {
+                  border: '1px solid #9B9295 !important',
+                },
+
+                '&:hover .MuiOutlinedInput-notchedOutline': {
+                  border: '1px solid #9B9295 !important',
+                },
+
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                  border: '1px solid #9B9295 !important',
                 },
               }}
             />
+            <Box sx={{ display: 'flex', flexDirection: "column", alignItems: "flex-start", maxHeight: '132px', overflowY: 'auto', width: '100%' }}>
+              {filteredVars.map((variable, index) => (
 
-            {filteredVars.map((variable, index) => (
-              <MenuItem
-                key={index}
-                onClick={() => handleVariableReplace(variable)}
-                sx={{
-                  fontFamily: 'Poppins',
-                  fontSize: '14px',
-                  color: '#574B4F',
-                  '&:hover': {
-                    backgroundColor: '#F2EBED',
-                  },
-                }}
-              >
-                {variable}
-              </MenuItem>
-            ))}
+                <MenuItem
+                  key={index}
+                  onClick={() => handleVariableReplace(variable)}
+                  sx={{
+                    width: '100%',
+                    fontFamily: 'Poppins',
+                    fontSize: '14px',
+                    color: '#786E71',
+                    padding: '8px 0px 8px 16px',
+                    height: '34px',
+                    '&:hover': {
+                      backgroundColor: '#F2EBED',
+                    },
+                  }}
+                >
+                  {variable}
+                </MenuItem>
 
-            {filteredVars.length === 0 && (
-              <Typography
-                sx={{
-                  px: 2,
-                  py: 1,
-                  color: '#8F4D63',
-                  fontSize: '13px',
-                  fontFamily: 'Poppins',
-                }}
-              >
-                Sin resultados
-              </Typography>
-            )}
-          </Paper>
+
+              ))}
+
+              {filteredVars.length === 0 && (
+                <Typography
+                  sx={{
+                    px: 2,
+                    py: 1,
+                    color: '#8F4D63',
+                    fontSize: '13px',
+                    fontFamily: 'Poppins', alignSelf: 'center',
+                  }}
+                >
+                  Sin resultados
+                </Typography>
+              )}
+            </Box>
+          </Box>
         </ClickAwayListener>
       </Popper>
+      <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3px', justifyContent: 'space-between', width: '100%', }}>
+        <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '3px', mt: 0.6 }}>
+          <Typography sx={{ fontFamily: 'Poppins', fontSize: '10px', color: selectedId !== '' ? '#8F4D63' : '#574B4FCC', paddingLeft: '8px' }}>
+            {serializeTokens(tokens).length}/{maxCharacters}
+          </Typography>
+          {selectedId === '' && (
+            <Typography sx={{ fontFamily: 'Poppins', color: '#574B4FCC', fontSize: '10px' }}>
+              caracteres para que el mensaje se realice en un sólo envío.
+            </Typography>)}
+        </Box>
+        {selectedId !== '' && mensajeConcatenado && (
+          <Typography sx={{
+            fontFamily: 'Poppins', fontSize: '10px', fontWeight: 400, lineHeight: 'normal', textAlign: 'right',
+            color: '#8F4D63', whiteSpace: 'nowrap', mr: 1
+          }}>
+            Mensajes concatenados: {concatenatedMessages}/3
+          </Typography>)}
 
-      <Typography sx={{ fontFamily: 'Poppins', fontSize: '10px', mt: 0.6, color: charLimitExceeded ? '#8F4D63' : ' #574B4FCC', paddingLeft: '8px' }}>
-        {serializeTokens(tokens).length}/160 caracteres para que el mensaje se realice en un sólo envío.
-      </Typography>
+      </Box>
 
       {selectedId !== '' && (
         <Box sx={{ display: 'flex', alignItems: 'flex-Start', alignSelf: 'stretch', flexDirection: 'column', gap: '6px', mt: 2, paddingLeft: '3px' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Checkbox
+            <Checkbox disabled checked={mensajeConcatenado}
               icon={
-                <img src={CheckboxDefault} alt="UnChecked" style={{ width: 20, height: 20 }} />
+                <img src={UnabledCheck} alt="UnChecked" style={{ width: 20, height: 20 }} />
               }
               checkedIcon={
-                <img src={CheckboxSelect} alt="Checked" style={{ width: 20, height: 20 }} />
+                <img src={UnabledSelectedCheck} alt="Checked" style={{ width: 20, height: 20 }} />
               }
               sx={{
                 p: 0.5,
@@ -560,7 +650,7 @@ const TemplateViewer: React.FC<Props> = ({
                 "&.Mui-checked": { color: "#8F4D63" },
               }}
             />
-            <Typography className='templates-text' sx={{ color: '#574B4F' }}>
+            <Typography className='templates-text' sx={{ color: mensajeConcatenado ? '#B9A0A8' : '#B8B8B8' }}>
               Mensaje concatenado
             </Typography>
 
@@ -591,12 +681,12 @@ const TemplateViewer: React.FC<Props> = ({
 
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Checkbox
+            <Checkbox disabled checked={caracterEspecial}
               icon={
-                <img src={CheckboxDefault} alt="UnChecked" style={{ width: 20, height: 20, }} />
+                <img src={UnabledCheck} alt="UnChecked" style={{ width: 20, height: 20, }} />
               }
               checkedIcon={
-                <img src={CheckboxSelect} alt="Checked" style={{ width: 20, height: 20 }} />
+                <img src={UnabledSelectedCheck} alt="Checked" style={{ width: 20, height: 20 }} />
               }
               sx={{
                 p: 0.5,
@@ -604,7 +694,7 @@ const TemplateViewer: React.FC<Props> = ({
                 "&.Mui-checked": { color: "#8F4D63" },
               }}
             />
-            <Typography className='templates-text' sx={{ color: '#574B4F' }}>
+            <Typography className='templates-text' sx={{ color: caracterEspecial ? '#B9A0A8' : '#B8B8B8' }}>
               Caracteres especiales
             </Typography>
             <Tooltip

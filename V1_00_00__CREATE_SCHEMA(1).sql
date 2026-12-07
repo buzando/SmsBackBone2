@@ -1332,3 +1332,39 @@ BEGIN
 END;
 GO
 
+
+
+CREATE TABLE [dbo].[UserOnboarding]
+(
+    [id] INT IDENTITY(1,1) NOT NULL,
+    [idUser] INT NOT NULL,
+
+    [roomSelector] BIT NOT NULL
+        CONSTRAINT [DF_UserOnboarding_roomSelector] DEFAULT (0),
+    [homeActions] BIT NOT NULL
+        CONSTRAINT [DF_UserOnboarding_homeActions] DEFAULT (0),
+    [campaigns] BIT NOT NULL
+        CONSTRAINT [DF_UserOnboarding_campaigns] DEFAULT (0),
+    [blacklist] BIT NOT NULL
+        CONSTRAINT [DF_UserOnboarding_blacklist] DEFAULT (0),
+    [paymentSettings] BIT NOT NULL
+        CONSTRAINT [DF_UserOnboarding_paymentSettings] DEFAULT (0),
+    [userAdministration] BIT NOT NULL
+        CONSTRAINT [DF_UserOnboarding_userAdministration] DEFAULT (0),
+		CampaignDemo BIT NOT NULL DEFAULT (0),
+    [createDate] DATETIME2(7) NULL
+        CONSTRAINT [DF_UserOnboarding_createDate] DEFAULT (SYSDATETIME()),
+    [updateDate] DATETIME2(7) NULL,
+
+    CONSTRAINT [PK_UserOnboarding]
+        PRIMARY KEY CLUSTERED ([id]),
+
+    CONSTRAINT [UQ_UserOnboarding_idUser]
+        UNIQUE NONCLUSTERED ([idUser])
+);
+GO
+
+select * from UserOnboarding
+UPDATE UserOnboarding SET CampaignDemo = 0;
+
+

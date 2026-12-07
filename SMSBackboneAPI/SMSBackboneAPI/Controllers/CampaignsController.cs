@@ -82,7 +82,7 @@ namespace SMSBackboneAPI.Controllers
                 var campaign = campaigns.Campaigns;
                 campaign.CreatedDate = DateTime.Now;
 
-                var campaignSaved = manager.CreateCampaign(campaign, campaigns.SaveAsTemplate, campaigns.TemplateName);
+                var campaignSaved = manager.CreateCampaign(campaign, campaigns.SaveAsTemplate, campaigns.TemplateName, campaign.Concatenated, campaign.SpecialCharacters);
                 if (campaignSaved != "OK")
                 {
                     sw.Stop();

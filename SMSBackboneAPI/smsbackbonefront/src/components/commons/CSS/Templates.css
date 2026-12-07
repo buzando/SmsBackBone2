@@ -204,3 +204,150 @@ font-style: normal;
 font-weight: 500;
 line-height: normal;
 }
+
+.templates-camp-variable-box {
+display: flex;
+padding-top: 8px;
+flex-direction: column;
+align-items: flex-start;
+gap: 4px;
+border-radius: 8px;
+border: 1px solid var(--GRIS-200-3, #CCCFD2);
+background: var(--FONDO-MENU, #FFF);
+}
+
+.templates-camp-guide-box {
+display: flex;
+width: 776px;
+padding: 16px;
+justify-content: center;
+align-items: center;
+flex-direction: row;
+gap: 24px !important;
+border-radius: 8px;
+border: 1px solid var(--Paleta-Morado-CAADB7, #CAADB7);
+background: var(--Paleta-Morado-FAF7F8, #FAF7F8);
+}
+
+.templates-camp-guide-text {
+color: var(--COLORS-GRIS-4C5961, var(--GRIS-910, #4C5961));
+font-family: 'Poppins', sans-serif !important;
+font-size: 14px !important;
+font-style: normal;
+line-height: normal;
+}
+
+.templates-camp-guide-button {
+display: flex;
+height: 40px;
+padding: 8px 16px;
+align-items: center;
+gap: 16px;
+border-radius: 8px;
+background: var(--Paleta-Morado-833A53, #833A53);
+}
+
+.templates-camp-guide-button-text {
+color: var(--FONDO-MENU, #FFF);
+font-family: 'Poppins', sans-serif !important;
+font-size: 14px !important;
+font-style: normal;
+font-weight: 500 !important;
+line-height: normal;
+}
+
+.templates-camp-guide-box-one {
+display: flex;
+padding: 16px;
+align-items: flex-start;
+gap: 16px !important;
+align-self: stretch;
+border-radius: 8px 8px 0 0;
+background: var(--Paleta-Morado-833A53, #833A53);
+}
+
+.templates-camp-guide-box-two {
+display: flex;
+padding: 0 24px;
+flex-direction: column;
+justify-content: space-between;
+align-items: flex-end;
+flex: 1 0 0;
+align-self: stretch;
+border-radius: 0 0 8px 8px;
+border-right: 1px solid var(--Paleta-Morado-CAADB7, #CAADB7);
+border-bottom: 1px solid var(--Paleta-Morado-CAADB7, #CAADB7);
+border-left: 1px solid var(--Paleta-Morado-CAADB7, #CAADB7);
+background: var(--Paleta-Morado-FAF7F8, #FAF7F8);
+}
+
+.templates-camp-guide-text-box {
+color: var(--COLORS-BLANCO-FFFFFF, #FFF);
+font-family: 'Poppins', sans-serif !important;
+font-size: 14px !important;
+font-style: normal;
+font-weight: 500;
+line-height: normal;
+}
+.templates-camp-guide-text-box-two {
+display: flex;
+width: 728px;
+flex-direction: column;
+align-items: center;
+gap: 16px;
+flex: 1 0 0;
+}
+
+.templates-camp-guide-text-tree {
+color: var(--GRIS-810-2, #667178);
+font-family: 'Poppins', sans-serif !important;
+font-size: 14px !important;
+font-style: normal;
+font-weight: 400 !important;
+line-height: normal;
+}
+
+
+.templates-camp-guide-table {
+    width: 496px;
+    height: 134px;
+    table-layout: fixed;
+    border-collapse: collapse;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+    background-color: #F2EBED !important;
+}
+
+.templates-camp-guide-table th {
+    color: var(--Paleta-Morado-796E71, #796E71);
+    text-align: center;
+    font-family: 'Poppins';
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
+}
+
+.templates-camp-guide-table td {
+    color: var(--Paleta-Morado-796E71, #796E71);
+    text-align: center;
+    font-family: 'Poppins';
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+}
+
+.templates-camp-guide-table th:not(:last-child),
+.templates-camp-guide-table td:not(:last-child) {
+    border-right: 1px solid #B9A0A8;
+}
+
+.templates-camp-guide-table th,
+.templates-camp-guide-table td {
+    border-bottom: 1px solid #B9A0A8;
+}
+
+.templates-camp-guide-table tbody tr:last-child td {
+    border-bottom: none;
+}
