@@ -884,7 +884,7 @@ namespace Business
             }
         }
 
-        public Campaigns CloneFullCampaign(CloneCampaignRequest campaign)
+        public Campaigns CloneFullCampaign(CloneCampaignRequest campaign, int? userId = null)
         {
             try
             {
@@ -899,6 +899,7 @@ namespace Business
                         Name = campaign.NewName,
                         Message = original.Message,
                         RoomId = original.RoomId,
+                        UserId = userId ?? original.UserId,
                         UseTemplate = original.UseTemplate,
                         TemplateId = original.TemplateId,
                         AutoStart = false, // no debe iniciar al clonarse

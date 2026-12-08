@@ -404,6 +404,7 @@ CREATE TABLE dbo.Campaigns
 (
     Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     RoomId INT NOT NULL,
+    UserId INT NULL,
     [Name] NVARCHAR(255) NOT NULL,
     [Message] NVARCHAR(MAX) NULL,
     UseTemplate BIT CONSTRAINT DF_Campaigns_UseTemplate DEFAULT 0,
@@ -418,12 +419,17 @@ CREATE TABLE dbo.Campaigns
     StartDate DATETIME NULL,
     ShouldConcatenate BIT NOT NULL CONSTRAINT DF_Campaigns_ShouldConcatenate DEFAULT 0,
     ShouldShortenUrls BIT NOT NULL CONSTRAINT DF_Campaigns_ShouldShortenUrls DEFAULT 0,
+    Concatenated BIT NOT NULL CONSTRAINT DF_Campaigns_Concatenated DEFAULT 0,
+    SpecialCharacters BIT NOT NULL CONSTRAINT DF_Campaigns_SpecialCharacters DEFAULT 0,
 
     CONSTRAINT FK_Campaigns_Template
         FOREIGN KEY (TemplateId) REFERENCES dbo.Template(Id),
 
     CONSTRAINT FK_Campaigns_rooms
-        FOREIGN KEY (RoomId) REFERENCES dbo.rooms(id)
+        FOREIGN KEY (RoomId) REFERENCES dbo.rooms(id),
+
+    CONSTRAINT FK_Campaigns_users
+        FOREIGN KEY (UserId) REFERENCES dbo.users(id)
 );
 GO
 
@@ -528,6 +534,7 @@ CREATE TABLE dbo.CampaignContactScheduleSend
     [State] NVARCHAR(50) NULL,
     ResponseDate DATETIME NULL,
     IdBackBone NVARCHAR(30) NULL,
+    FullMessage NVARCHAR(MAX) NULL,
 
     CONSTRAINT FK_CampaignContactScheduleSend_Campaigns
         FOREIGN KEY (CampaignId) REFERENCES dbo.Campaigns(Id),
@@ -550,7 +557,11 @@ CREATE TABLE dbo.TestMessage
     UserId INT NOT NULL,
     [Status] NVARCHAR(50) NOT NULL,
     ResponseMessage NVARCHAR(500) NULL,
-    CreatedAt DATETIME NOT NULL CONSTRAINT DF_TestMessage_CreatedAt DEFAULT GETDATE()
+    CreatedAt DATETIME NOT NULL CONSTRAINT DF_TestMessage_CreatedAt DEFAULT GETDATE(),
+    IdBackBone NVARCHAR(100) NULL,
+    RoomId INT NULL,
+    Concatenated BIT NOT NULL CONSTRAINT DF_TestMessage_Concatenated DEFAULT 0,
+    SpecialCharacters BIT NOT NULL CONSTRAINT DF_TestMessage_SpecialCharacters DEFAULT 0
 );
 GO
 
@@ -1148,13 +1159,12 @@ BEGIN
         INNER JOIN Campaigns c ON c.Id = ccs.CampaignId
         INNER JOIN Rooms r ON r.Id = c.RoomId
         INNER JOIN CampaignContacts cc ON cc.Id = ccs.ContactId
-        INNER JOIN Roomsbyuser ru ON ru.idRoom = r.Id
-        INNER JOIN Users u ON u.id = ru.idUser
+        LEFT JOIN Users u ON u.id = c.UserId
         WHERE 
             c.RoomId = @RoomId
             AND ccs.SentAt BETWEEN @StartDate AND @EndDate
             AND (
-                @UserIds IS NULL OR u.id IN (SELECT Id FROM @UserIdTable)
+                @UserIds IS NULL OR c.UserId IN (SELECT Id FROM @UserIdTable)
             )
             AND (
                 @CampaignIds IS NULL OR c.Id IN (SELECT Id FROM @CampaignIdTable)
@@ -1174,8 +1184,8 @@ BEGIN
             c.Message,
             c.Name AS CampaignName,
             c.Id AS CampaignId,
-            u.id AS UserId,
-            u.userName AS UserName,
+            ISNULL(u.id, 0) AS UserId,
+            ISNULL(u.userName, N'Sin usuario') AS UserName,
             r.name AS RoomName,
             cc.PhoneNumber,
 			cc.CP,
@@ -1187,13 +1197,12 @@ BEGIN
         INNER JOIN Campaigns c ON c.Id = ccs.CampaignId
         INNER JOIN Rooms r ON r.Id = c.RoomId
         INNER JOIN CampaignContacts cc ON cc.Id = ccs.ContactId
-        INNER JOIN Roomsbyuser ru ON ru.idRoom = r.Id
-        INNER JOIN Users u ON u.id = ru.idUser
+        LEFT JOIN Users u ON u.id = c.UserId
         WHERE 
             c.RoomId = @RoomId
             AND ccs.SentAt BETWEEN @StartDate AND @EndDate
             AND (
-                @UserIds IS NULL OR u.id IN (SELECT Id FROM @UserIdTable)
+                @UserIds IS NULL OR c.UserId IN (SELECT Id FROM @UserIdTable)
             )
             AND (
                 @CampaignIds IS NULL OR c.Id IN (SELECT Id FROM @CampaignIdTable)
@@ -1245,9 +1254,11 @@ BEGIN
             r.name AS Room,
             cp.Name AS Campaign,
             cp.Id AS CampaignId,
-            u.userName AS [User],
-            u.id AS UserId,
+            ISNULL(u.userName, N'Sin usuario') AS [User],
+            ISNULL(u.id, 0) AS UserId,
             cc.Id AS MessageId,
+            cp.Concatenated,
+            LEN(cc.FullMessage) AS CantidadCaracteres,
             ISNULL(cp.Message, t.Message) AS Message,
             cc.Status,
             cc.SentAt AS ReceivedAt,
@@ -1273,12 +1284,23 @@ BEGIN
             ON cp.TemplateId = t.Id
         LEFT JOIN rooms r 
             ON cp.RoomId = r.id
-        LEFT JOIN roomsbyuser ru 
-            ON ru.idRoom = r.id
         LEFT JOIN users u 
-            ON ru.idUser = u.id
-        LEFT JOIN clients cl 
-            ON u.idCliente = cl.id
+            ON cp.UserId = u.id
+        OUTER APPLY (
+            SELECT TOP 1 c_cli.id, c_cli.RateForLong, c_cli.RateForShort
+            FROM clients c_cli
+            WHERE c_cli.id = u.idCliente
+               OR (
+                    u.idCliente IS NULL
+                    AND EXISTS (
+                        SELECT 1
+                        FROM roomsbyuser rbu
+                        INNER JOIN users u2 ON u2.id = rbu.idUser
+                        WHERE rbu.idRoom = r.id
+                          AND u2.idCliente = c_cli.id
+                    )
+               )
+        ) cl
         LEFT JOIN MyNumbers mn 
             ON mn.Number = cct.PhoneNumber 
            AND mn.idClient = cl.id
@@ -1291,7 +1313,7 @@ BEGIN
               )
           AND (
                 NOT EXISTS (SELECT 1 FROM UserFilter)
-                OR u.id IN (SELECT UserId FROM UserFilter)
+                OR cp.UserId IN (SELECT UserId FROM UserFilter)
               )
     )
     SELECT *

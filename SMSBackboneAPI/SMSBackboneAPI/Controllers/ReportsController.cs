@@ -103,5 +103,37 @@ namespace SMSBackboneAPI.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, new { success = false, message = ex.Message });
             }
         }
+
+        [HttpPost("GetTestSmsReport")]
+        public IActionResult GetTestSmsReport([FromBody] TestSmsReportRequest request)
+        {
+            var rid = HttpContext?.TraceIdentifier ?? Guid.NewGuid().ToString("N");
+            var sw = Stopwatch.StartNew();
+
+            try
+            {
+                if (request == null || request.RoomId <= 0)
+                {
+                    sw.Stop();
+                    _log.Warn($"[{rid}] GetTestSmsReport invalid request roomId={request?.RoomId} ms={sw.ElapsedMilliseconds}");
+                    return BadRequest(new { success = false, message = "El RoomId es obligatorio." });
+                }
+
+                _log.Info($"[{rid}] GetTestSmsReport start roomId={request.RoomId} page={request.Page}");
+
+                var reportManager = new ReportManager();
+                var result = reportManager.GetTestSmsReport(request);
+
+                sw.Stop();
+                _log.Info($"[{rid}] GetTestSmsReport ok roomId={request.RoomId} total={result.TotalCount} ms={sw.ElapsedMilliseconds}");
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                sw.Stop();
+                _log.Error($"[{rid}] GetTestSmsReport error ms={sw.ElapsedMilliseconds}", ex);
+                return StatusCode(StatusCodes.Status500InternalServerError, new { success = false, message = ex.Message });
+            }
+        }
     }
 }

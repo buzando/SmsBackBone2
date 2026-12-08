@@ -69,6 +69,12 @@ namespace SMSBackboneAPI.Controllers
             }
         }
 
+        private int? GetAuthenticatedUserId()
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            return int.TryParse(userIdClaim, out int userId) && userId > 0 ? userId : null;
+        }
+
         [HttpPost("CreateCampaign")]
         public async Task<IActionResult> CreateCampaign(CampaignSaveRequest campaigns)
         {
@@ -81,6 +87,7 @@ namespace SMSBackboneAPI.Controllers
                 var manager = new CampaignManager();
                 var campaign = campaigns.Campaigns;
                 campaign.CreatedDate = DateTime.Now;
+                campaign.UserId = GetAuthenticatedUserId() ?? campaign.UserId;
 
                 var campaignSaved = manager.CreateCampaign(campaign, campaigns.SaveAsTemplate, campaigns.TemplateName, campaign.Concatenated, campaign.SpecialCharacters);
                 if (campaignSaved != "OK")
@@ -270,7 +277,7 @@ namespace SMSBackboneAPI.Controllers
                 _log.Info($"[{rid}] CloneCampaign start");
 
                 var manager = new CampaignManager();
-                var result = manager.CloneFullCampaign(request);
+                var result = manager.CloneFullCampaign(request, GetAuthenticatedUserId());
 
                 if (result == null)
                 {

@@ -210,6 +210,105 @@ namespace Business
             return results;
         }
 
+        /// <summary>
+        /// Obtiene el reporte paginado (o completo para exportación) de mensajes de prueba (TestMessage)
+        /// junto con el nombre de usuario y correo del remitente.
+        /// </summary>
+        public TestSmsReportResponse GetTestSmsReport(TestSmsReportRequest request, bool complete = false)
+        {
+            var pageSizeRaw = Common.ConfigurationManagerJson("TotalPaginas");
+            int pageSize = int.TryParse(pageSizeRaw, out var parsedSize) && parsedSize > 0 ? parsedSize : 50;
+            int page = request.Page > 0 ? request.Page : 1;
+
+            DateTime? startDate = DateTime.TryParse(request.StartDate, out var parsedStart) ? parsedStart : null;
+            DateTime? endDate = DateTime.TryParse(request.EndDate, out var parsedEnd) ? parsedEnd : null;
+
+            using var ctx = new Entities();
+
+            var query =
+                from tm in ctx.TestMessage.AsNoTracking()
+                join u in ctx.Users.AsNoTracking() on tm.UserId equals u.Id into userGroup
+                from u in userGroup.DefaultIfEmpty()
+                select new { tm, u };
+
+            if (request.RoomId > 0)
+            {
+                query = query.Where(x => x.tm.RoomId == request.RoomId);
+            }
+
+            if (startDate.HasValue)
+            {
+                query = query.Where(x => x.tm.CreatedAt >= startDate.Value);
+            }
+
+            if (endDate.HasValue)
+            {
+                query = query.Where(x => x.tm.CreatedAt <= endDate.Value);
+            }
+
+            if (request.UserIds != null && request.UserIds.Any())
+            {
+                query = query.Where(x => request.UserIds.Contains(x.tm.UserId));
+            }
+
+            int totalCount = query.Count();
+
+            var orderedQuery = query
+                .OrderByDescending(x => x.tm.CreatedAt)
+                .ThenByDescending(x => x.tm.Id);
+
+            var pagedQuery = complete
+                ? orderedQuery
+                : orderedQuery.Skip((page - 1) * pageSize).Take(pageSize);
+
+            var rows = pagedQuery
+                .Select(x => new
+                {
+                    x.tm.Id,
+                    x.tm.ToNumber,
+                    x.tm.FromNumber,
+                    x.tm.Message,
+                    x.tm.TemplateId,
+                    x.tm.UserId,
+                    UserName = x.u != null ? x.u.userName : string.Empty,
+                    UserEmail = x.u != null ? x.u.email : string.Empty,
+                    x.tm.Status,
+                    x.tm.ResponseMessage,
+                    x.tm.CreatedAt,
+                    x.tm.IdBackBone,
+                    x.tm.RoomId,
+                    x.tm.Concatenated,
+                    x.tm.SpecialCharacters
+                })
+                .ToList();
+
+            var items = rows.Select(x => new TestSmsReportItem
+            {
+                Id = x.Id,
+                ToNumber = x.ToNumber,
+                FromNumber = x.FromNumber,
+                Message = x.Message,
+                TemplateId = x.TemplateId,
+                UserId = x.UserId,
+                UserName = x.UserName,
+                UserEmail = x.UserEmail,
+                Status = ConvertDeliveryStatus(x.Status),
+                ResponseMessage = x.ResponseMessage,
+                CreatedAt = x.CreatedAt,
+                IdBackBone = x.IdBackBone,
+                RoomId = x.RoomId,
+                Concatenated = x.Concatenated,
+                SpecialCharacters = x.SpecialCharacters
+            }).ToList();
+
+            return new TestSmsReportResponse
+            {
+                TestSmsReportList = items,
+                TotalCount = totalCount,
+                TotalXPage = pageSize
+            };
+        }
+
         private static string ConvertDeliveryStatus(string status)
         {
             return status switch
@@ -265,6 +364,20 @@ namespace Business
                     var ReportData = new ClientManager().GetReportsAdmin(data);
                     return GenerateFileFrom(ReportData.Items, format, reportTitle);
 
+                case "testsms":
+                case "test sms":
+                case "test":
+                    var testSmsRequest = new TestSmsReportRequest
+                    {
+                        RoomId = request.RoomId ?? 0,
+                        StartDate = request.StartDate,
+                        EndDate = request.EndDate,
+                        UserIds = request.UserIds,
+                        Page = 1
+                    };
+                    var testSmsData = GetTestSmsReport(testSmsRequest, true);
+                    return GenerateFileFrom(testSmsData, format, reportTitle);
+
                 default:
                     throw new Exception("Tipo de reporte no válido.");
             }
@@ -278,6 +391,7 @@ namespace Business
                 "mensajes enviados" => "Reporte de mensajes enviados",
                 "mensajes no enviados" => "Reporte de mensajes no enviados",
                 "mensajes rechazados" => "Reporte de mensajes rechazados",
+                "testsms" or "test sms" or "test" => "Reporte de SMS de prueba",
                 "clients" => "Reporte de clientes",
                 "reportesadmin" => pageOrigin switch
                 {
@@ -294,6 +408,8 @@ namespace Business
                 data = global.reportGlobalResponseLists;
             else if (data is ReportDeliveryResponse delivery)
                 data = delivery.ReportDeliveryList;
+            else if (data is TestSmsReportResponse testSms)
+                data = testSms.TestSmsReportList;
             else if (data is ReportsAdminResponse admin)
                 data = admin.Items;
 
