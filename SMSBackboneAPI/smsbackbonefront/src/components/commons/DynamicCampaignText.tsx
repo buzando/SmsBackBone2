@@ -19,7 +19,7 @@ interface Props {
 }
 
 const CHIP_STYLES = {
-  // Ya asignada
+
   assignedDefaultBg: 'rgba(162, 12, 64, 0.74)',
   assignedHoverBg: '#A20C40',
   assignedBorder: 'rgba(167, 66, 98, 0.80)',
@@ -59,12 +59,12 @@ const DynamicCampaignText: React.FC<Props> = ({
   );
 
   const sanitizeText = (input: string) => {
-    // Normalizar acentos para evitar caracteres Unicode descompuestos
+
     const normalizedInput = input.normalize('NFC');
 
     if (allowSpecialCharacters) {
       return normalizedInput.replace(
-        /[^\p{L}\p{M}0-9\s()[\]{}\/\\\-_.:;'"!¡?¿@+−×÷=≠<>%$&]/gu,
+        /[^\p{L}\p{M}0-9\s()[\]{}\/\\\-_\.,:;'"!¡?¿@+−×÷=≠<>%$&]/gu,
         ''
       );
     }
@@ -83,7 +83,7 @@ const DynamicCampaignText: React.FC<Props> = ({
 
     span.style.display = 'inline-flex';
     span.style.alignItems = 'center';
-    //span.style.justifyContent = 'space-between';
+
     span.style.justifyContent = 'center';
 
     span.style.background = CHIP_STYLES.assignedDefaultBg;
@@ -176,7 +176,7 @@ const DynamicCampaignText: React.FC<Props> = ({
     let currentLength = 0;
 
     for (const token of tokens) {
-      // Los chips se conservan completos o se eliminan completos
+
       const isVariable = /^\{[^{}]*\}$/.test(token);
 
       if (isVariable) {
@@ -206,30 +206,49 @@ const DynamicCampaignText: React.FC<Props> = ({
     return result;
   };
 
+  const extractEditorText = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return sanitizeText(node.textContent ?? '');
+    }
+
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      const el = node as HTMLElement;
+
+      if (el.getAttribute('contenteditable') === 'false') {
+        return `{${el.dataset.value || ''}}`;
+      }
+
+      if (el.tagName === 'BR') {
+        return '\n';
+      }
+
+      let result = '';
+
+      el.childNodes.forEach((child) => {
+        result += extractEditorText(child);
+      });
+
+      if (el.tagName === 'DIV' || el.tagName === 'P') {
+        return `\n${result}`;
+      }
+
+      return result;
+    }
+
+    return '';
+  };
 
   const updateRawText = (isTyping = false) => {
     if (!editorRef.current) return;
 
-    const childNodes = Array.from(editorRef.current.childNodes);
     let text = '';
 
-    childNodes.forEach((node) => {
-      if (node.nodeType === Node.TEXT_NODE) {
-        // Sanitizar únicamente el texto escrito
-        text += sanitizeText(node.textContent ?? '');
-        return;
-      }
-
-      if (node.nodeType === Node.ELEMENT_NODE) {
-        const el = node as HTMLElement;
-
-        if (el.getAttribute('contenteditable') === 'false') {
-          // Conservar las variables completas
-          const variableName = el.dataset.value || '';
-          text += `{${variableName}}`;
-        }
-      }
+    editorRef.current.childNodes.forEach((node) => {
+      text += extractEditorText(node);
     });
+
+    // Evitar un salto de línea inicial generado por contentEditable
+    text = text.replace(/^\n/, '');
 
     setIsTypingLimitExceeded(
       allowConcatenation && isTyping && text.length >= maxLength
@@ -242,7 +261,7 @@ const DynamicCampaignText: React.FC<Props> = ({
 
     const limitedText = trimMessageToLimit(text, maxLength);
 
-    if (text !== limitedText || editorRef.current.innerText !== text) {
+    if (text !== limitedText) {
       isSyncingRef.current = true;
       onChange(limitedText);
       renderVisualMessage(limitedText);
@@ -267,7 +286,6 @@ const DynamicCampaignText: React.FC<Props> = ({
     selection?.removeAllRanges();
     selection?.addRange(range);
   };
-
 
 
   const handleInsertVariable = (variable: string) => {
@@ -390,7 +408,7 @@ const DynamicCampaignText: React.FC<Props> = ({
 
     const input = event.data;
 
-    if (!input || input.startsWith('{')) return;
+    if (!input) return;
 
     const selection = window.getSelection();
 
@@ -414,7 +432,7 @@ const DynamicCampaignText: React.FC<Props> = ({
   const handleCompositionEnd = () => {
     isComposingRef.current = false;
 
-    // Validar el texto una vez terminada la composición
+
     updateRawText(true);
   };
 
@@ -448,7 +466,7 @@ const DynamicCampaignText: React.FC<Props> = ({
       maxLength - (value.length - selectedTextLength)
     );
 
-    // Detectar si el texto pegado supera el espacio disponible
+
     setIsPasteLimitExceeded(sanitizedText.length > availableLength);
 
     const textToInsert = sanitizedText.slice(0, availableLength);
@@ -523,13 +541,13 @@ const DynamicCampaignText: React.FC<Props> = ({
 
     let currentMessage = value || '';
 
-    // Si se desactivó el checkbox, limpiar los caracteres no permitidos
+
     if (specialCharactersDisabled) {
       const tokens = currentMessage.match(/\{[^{}]*\}|[^{}]+/g) || [];
 
       currentMessage = tokens
         .map((token) => {
-          // Conservar las variables insertadas como chips
+
           if (/^\{[^{}]*\}$/.test(token)) {
             return token;
           }
@@ -539,7 +557,7 @@ const DynamicCampaignText: React.FC<Props> = ({
         .join('');
     }
 
-    // Aplicar también el nuevo límite de caracteres
+
     const trimmedMessage = trimMessageToLimit(currentMessage, maxLength);
 
     if (trimmedMessage !== value) {

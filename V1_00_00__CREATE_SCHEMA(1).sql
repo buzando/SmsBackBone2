@@ -1323,7 +1323,7 @@ BEGIN
 END
 GO
 /* ============================================================
-   99. Mantenimiento operativo
+    99. Mantenimiento operativo
    ============================================================ */
 
 CREATE PROCEDURE dbo.sp_CleanExpiredTpmCampaignContacts
@@ -1356,6 +1356,183 @@ GO
 
 
 
+/* ============================================================
+				Concatenación / Caracteres esp
+   ============================================================ */
+
+select * from Template
+alter table Template ADD Concatenated BIT NOT NULL default(0);
+
+
+alter table Template ADD SpecialCharacters BIT NOT NULL default(0);
+
+/* ============================================================== */
+
+alter table Template ADD Concatenated BIT NOT NULL default(0);
+alter table Template ADD SpecialCharacters BIT NOT NULL default(0);
+
+/* =====================/TestSMS/======================== */
+
+alter table TestMessage ADD RoomId INT NULL FOREIGN KEY references rooms (id);
+alter table TestMessage ADD Concatenated BIT NOT NULL default(0);
+alter table TestMessage ADD SpecialCharacters BIT NOT NULL default(0);
+
+
+select * from clients
+select * from users
+
+
+select * from client_access
+
+
+ALTER TABLE TestMessage  
+ADD IdBackBone varchar (100) NULL;
+
+
+/* =====================/Campaigns/======================== */
+
+
+select * from Campaigns
+select * from CampaignContacts
+
+
+alter table Campaigns ADD Concatenated BIT NOT NULL default(0);
+alter table Campaigns ADD SpecialCharacters BIT NOT NULL default(0);
+
+
+alter table Campaigns ADD SenderRotation TINYINT NOT NULL default(3);
+
+
+UPDATE Campaigns SET SenderRotation = 0;
+
+
+EXEC sp_getGlobalReport '2026-11-28 00:00:00', '2026-11-30 23:59:00', 1
+
+
+select * from CampaignContactScheduleSend
+alter table CampaignContactScheduleSend ADD FullMessage VARCHAR (500) NULL;
+
+
+select * from CampaignContacts
+SP_HELP CampaignContacts
+SP_HELP CampaignContactScheduleSend
+alter table CampaignContacts ALTER COLUMN Misc01 NVARCHAR (1000) 
+
+
+alter table CampaignContactScheduleSend ALTER COLUMN IdBackBone NVARCHAR (200)
+
+/* ============================================================================ */
+
+USE [SMS_WEB_API]
+GO
+/****** Object:  StoredProcedure [dbo].[sp_getGlobalReport]    Script Date: 30/11/2026 02:49:42 p. m. ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+ALTER PROCEDURE [dbo].[sp_getGlobalReport]
+    @StartDate DATETIME = NULL,
+    @EndDate DATETIME = NULL,
+    @RoomId INT,
+    @PageNumber INT = 1,
+    @PageSize INT = 50,
+    @Export BIT = 0,
+    @CampaignIds NVARCHAR(MAX) = NULL,
+    @UserIds NVARCHAR(MAX) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+
+    DECLARE @Offset INT = (@PageNumber - 1) * @PageSize;
+
+
+    ;WITH CampaignFilter AS (
+        SELECT DISTINCT TRY_CAST(LTRIM(RTRIM(value)) AS INT) AS CampaignId
+        FROM STRING_SPLIT(ISNULL(@CampaignIds, ''), ',')
+        WHERE TRY_CAST(LTRIM(RTRIM(value)) AS INT) IS NOT NULL
+    ),
+    UserFilter AS (
+        SELECT DISTINCT TRY_CAST(LTRIM(RTRIM(value)) AS INT) AS UserId
+        FROM STRING_SPLIT(ISNULL(@UserIds, ''), ',')
+        WHERE TRY_CAST(LTRIM(RTRIM(value)) AS INT) IS NOT NULL
+    ),
+    ResultSet AS (
+        SELECT
+            cc.SentAt AS [Date],
+            cct.PhoneNumber AS Phone,
+            cct.CP,
+            r.name AS Room,
+            cp.Name AS Campaign,
+            cp.Id AS CampaignId,
+            u.userName AS [User],
+            u.id AS UserId,
+            cc.Id AS MessageId,
+			cp.Concatenated,
+			LEN(cc.FullMessage) AS CantidadCaracteres,
+            ISNULL(cp.Message, t.Message) AS Message,
+            cc.Status,
+            cc.SentAt AS ReceivedAt,
+            FORMAT(
+                CASE 
+                    WHEN mn.Type = 'long' THEN cl.RateForLong
+                    ELSE cl.RateForShort
+                END, 'C', 'es-MX'
+            ) AS Cost,
+            CASE 
+                WHEN cp.NumberType = 1 THEN 'Número corto'
+                WHEN cp.NumberType = 2 THEN 'Número largo'
+                ELSE 'Desconocido'
+            END AS Type,
+            ROW_NUMBER() OVER (ORDER BY cc.SentAt DESC) AS RowNum,
+            COUNT(*) OVER() AS TotalCount
+        FROM Campaigns cp
+        INNER JOIN CampaignContacts cct 
+            ON cp.Id = cct.CampaignId
+        INNER JOIN CampaignContactScheduleSend cc 
+            ON cc.ContactId = cct.Id
+        LEFT JOIN Template t 
+            ON cp.TemplateId = t.Id
+        LEFT JOIN rooms r 
+            ON cp.RoomId = r.id
+        LEFT JOIN roomsbyuser ru 
+            ON ru.idRoom = r.id
+        LEFT JOIN users u 
+            ON ru.idUser = u.id
+        LEFT JOIN clients cl 
+            ON u.idCliente = cl.id
+        LEFT JOIN MyNumbers mn 
+            ON mn.Number = cct.PhoneNumber 
+           AND mn.idClient = cl.id
+        WHERE cp.RoomId = @RoomId
+  AND cc.SentAt BETWEEN @StartDate AND @EndDate
+  AND (
+        @CampaignIds IS NULL
+        OR LTRIM(RTRIM(@CampaignIds)) = ''
+        OR cp.Id IN (
+            SELECT TRY_CAST(LTRIM(RTRIM(value)) AS INT)
+            FROM STRING_SPLIT(@CampaignIds, ',')
+            WHERE TRY_CAST(LTRIM(RTRIM(value)) AS INT) IS NOT NULL
+        )
+      )
+  AND (
+        @UserIds IS NULL
+        OR LTRIM(RTRIM(@UserIds)) = ''
+        OR u.id IN (
+            SELECT TRY_CAST(LTRIM(RTRIM(value)) AS INT)
+            FROM STRING_SPLIT(@UserIds, ',')
+            WHERE TRY_CAST(LTRIM(RTRIM(value)) AS INT) IS NOT NULL
+        )
+      )
+	  )
+    SELECT *
+    FROM ResultSet
+    WHERE (@Export = 1 OR RowNum BETWEEN @Offset + 1 AND @Offset + @PageSize)
+    ORDER BY RowNum;
+END
+
+/* ============================================================================ */
+
 CREATE TABLE [dbo].[UserOnboarding]
 (
     [id] INT IDENTITY(1,1) NOT NULL,
@@ -1386,6 +1563,7 @@ CREATE TABLE [dbo].[UserOnboarding]
 );
 GO
 
+select * from campain
 select * from UserOnboarding
 UPDATE UserOnboarding SET CampaignDemo = 0;
 

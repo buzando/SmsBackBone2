@@ -12,32 +12,27 @@ interface Props {
   caracterEspecial?: boolean;
 }
 
-//const maxCharactersRef.current = 160; borrao temporalmente
+
 const MAX_CHIPS = 7;
 const VARIABLE_PLACEHOLDER = 'Variable';
 
 const CHIP_STYLES = {
-  // Sin asignar
+
   unassignedDefaultBg: 'rgba(123, 53, 77, 0.50)',
   unassignedHoverBg: 'rgba(183, 146, 160, 0.90)',
   unassignedSelectedBg: '#C48098',
 
-  // Asignada
   assignedDefaultBg: 'rgba(162, 12, 64, 0.74)',
   assignedHoverBg: '#A20C40',
 
-  // Bordes
   unassignedBorder: 'rgba(173, 127, 142, 0.80)',
   selectedBorder: 'rgba(189, 109, 136, 0.80)',
   assignedBorder: 'rgba(167, 66, 98, 0.80)',
 
-  // Sombras
   hoverShadow: '0px 0px 12px #9D697C',
   selectedShadow: '0px 0px 12px #C17D91',
 };
 
-//const ALLOWED_EDITOR_WHITELIST = /^[a-zA-Z0-9.,:\/$\s{}]+$/;
-//const CLEAN_EDITOR = /[^\p{L}0-9\.,:\/\$\s{}]/gu;
 const ALLOWED_VAR = /[^A-Za-z0-9_]/g;
 
 
@@ -51,12 +46,12 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
   maxCharactersRef.current = maxCharacters;
 
   const allowedEditorRegex = caracterEspecial
-    ? /^[\p{L}0-9(){}\[\]\/\\\-_.:;"!¡?¿@+−×÷=≠<>%$&\s]+$/u
-    : /^[a-zA-Z0-9.,:\/$\s{}]+$/;
+    ? /^[\p{L}0-9(){}\[\]\/\\\-_.,:;"!¡?¿@+−×÷=≠<>%$&\s]+$/u
+    : /^[a-zA-Z0-9.,:\/$\s]+$/;
 
   const cleanEditorRegex = caracterEspecial
-    ? /[^\p{L}0-9(){}\[\]\/\\\-_.:;"!¡?¿@+−×÷=≠<>%$&\s]/gu
-    : /[^a-zA-Z0-9.,:\/$\s{}]/g;
+    ? /[^\p{L}0-9(){}\[\]\/\\\-_.,:;"!¡?¿@+−×÷=≠<>%$&\s]/gu
+    : /[^a-zA-Z0-9.,:\/$\s]/g;
 
   const editorRef = useRef<HTMLDivElement>(null);
   const savedSelection = useRef<Range | null>(null);
@@ -127,14 +122,10 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
     chip.style.borderStyle = 'solid';
     chip.style.borderWidth = '1px';
 
-    // La X aparece solo en hover, aunque sea {{Variable}}
-    //setCloseVisibility(closeWrapper, center, state === 'hover');
-    //Se muestra siempre con texto
     const hasText = (center.textContent || '').trim().length > 0;
     setCloseVisibility(closeWrapper, center, hasText);
 
 
-    // Selected / por asignar
     if (state === 'selected' && !assigned) {
       chip.style.background = CHIP_STYLES.unassignedSelectedBg;
       chip.style.borderColor = CHIP_STYLES.selectedBorder;
@@ -142,7 +133,6 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
       return;
     }
 
-    // Asignada
     if (assigned) {
       chip.style.background =
         state === 'hover'
@@ -154,7 +144,6 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
       return;
     }
 
-    // Sin asignar
     chip.style.background =
       state === 'hover'
         ? CHIP_STYLES.unassignedHoverBg
@@ -407,7 +396,6 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
       e.stopPropagation();
     });
 
-    //closeWrapper.addEventListener('click', clearChip);
 
     closeWrapper.appendChild(closeIcon);
     chip.append(textWrapper, closeWrapper);
@@ -761,7 +749,6 @@ const DynamicMessageEditor: React.FC<Props> = ({ onChange, initialMessage, mensa
         return;
       }
 
-      // No modificar los chips de variables
       if (node.nodeType === Node.ELEMENT_NODE) {
         const element = node as HTMLElement;
 
