@@ -22,7 +22,7 @@ export interface Template {
   id: number;
   name: string;
   message: string;
-  creationDate: string; // DateTime en C# es string en JS/TS
+  creationDate: string;
   idRoom: number;
 }
 
@@ -44,9 +44,6 @@ export default function TestSMS() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<{ id: number, name: string, message: string } | null>(null);
   const [toNumberError, setToNumberError] = useState(false);
-  // const [message, setMessage] = useState("");
-  // const [messageError, setMessageError] = useState(false);
-  // const maxCharacters = 160;
   const [message, setMessage] = useState("");
   const [messageError, setMessageError] = useState(false);
 
@@ -61,14 +58,13 @@ export default function TestSMS() {
 
   const sanitizeMessage = (value: string) => {
     if (caracterEspecial) {
-      // Permite letras con tilde, ñ, números y los símbolos autorizados.
+
       return value.replace(
-        /[^\p{L}0-9(){}\[\]\/\\\-_.:;"!¡?¿@+−×÷=≠<>%$&\s]/gu,
+        /[^\p{L}0-9(){}\[\]\/\\\-_.,:;"!¡?¿@+−×÷=≠<>%$&\s]/gu,
         ''
       );
     }
 
-    // Sin caracteres especiales: solo letras sin acentos, números y , . $ : /
     value = removeAccents(value);
 
     return value.replace(

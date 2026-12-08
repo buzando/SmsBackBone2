@@ -33,6 +33,7 @@ import seachicon from '../assets/icon-lupa.svg';
 import Iconseachred from "../assets/Iconseachred.svg";
 import iconclose from '../assets/icon-close.svg';
 import axios from "../components/commons/AxiosInstance";
+import '../components/commons/CSS/Templates.css';
 import dayjs from 'dayjs';
 import { saveAs } from 'file-saver';
 import { unparse } from 'papaparse';
@@ -99,6 +100,24 @@ interface ReporteSMS {
     UserId: number;
 }
 
+interface ReportePruebaSMS {
+    id: number;
+    toNumber: string;
+    fromNumber?: string | null;
+    message?: string | null;
+    templateId?: number | null;
+    userId: number;
+    userName: string;
+    userEmail: string;
+    status: string;
+    responseMessage?: string | null;
+    createdAt: string;
+    idBackBone?: string | null;
+    roomId?: number | null;
+    concatenated: boolean;
+    specialCharacters: boolean;
+}
+
 interface Campaign {
     id: number;
     name: string;
@@ -136,7 +155,7 @@ const Reports: React.FC = () => {
     const [selectedCampaigns, setSelectedCampaigns] = useState<Campaign[]>([]);
     const [campaignSearch, setCampaignSearch] = useState('');
 
-    // Estados para el Popper de Usuarios
+
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const [userAnchorEl, setUserAnchorEl] = useState<HTMLElement | null>(null);
     const [selectedUsers, setSelectedUsers] = useState<User[]>([]);
@@ -145,6 +164,7 @@ const Reports: React.FC = () => {
     const [filteredReports, setFilteredReports] = useState<ReporteGlobal[] | null>([]);
     const [filteredReportsSms, setFilteredReportsSms] = useState<ReporteSMS[] | null>(null);
     const [reportData, setReportData] = useState<ReporteGlobal[] | undefined | null>(undefined);
+    const [reportDataTestSms, setReportDataTestSms] = useState<ReportePruebaSMS[] | undefined | null>(undefined);
     const [reportDatasms, setReportDatasms] = useState<ReporteSMS[] | undefined | null>(undefined);
     const [users, setUsers] = useState<User[]>([]);
     const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -234,15 +254,16 @@ const Reports: React.FC = () => {
     };
 
 
-    //Estado para submenu SMS
+
     const [smsMenuOpen, setSmsMenuOpen] = useState(false);
     const [smsAnchorEl, setSmsAnchorEl] = useState<null | HTMLElement>(null);
     const [selectedSmsOption, setSelectedSmsOption] = useState<string>("SMS");
     const smsOptions = [
         "SMS",
-        "Global"
+        "Global",
+        "Prueba SMS"
     ];
-    //Función abrir /cerrar SMS
+
     const handleSmsClick = (event: React.MouseEvent<HTMLDivElement>) => {
         setSmsAnchorEl(event.currentTarget);
         setSmsMenuOpen((prev) => !prev);
@@ -677,7 +698,7 @@ const Reports: React.FC = () => {
                         onClick={handleSmsClick}
                         sx={{
                             height: "43px",
-                            minWidth: "109px",
+                            minWidth: "159px",
                             px: 2,
                             fontFamily: "Poppins",
                             fontStyle: "normal",
@@ -701,11 +722,10 @@ const Reports: React.FC = () => {
                     </Box>
 
                     <Popper open={smsMenuOpen} anchorEl={smsAnchorEl} placement="bottom-start" style={{ zIndex: 99999 }}>
-                        <Paper sx={{
-                            width: 330, position: "relative",
+                        <Paper className="templates-report-menu" sx={{
+                            position: "relative",
                             zIndex: 99999,
-                            borderRadius: "0px 0px 8px 8px",
-                            boxShadow: "0px 8px 16px #00131F29",
+                            width: '158px'
                         }}>
                             {smsOptions
                                 .filter((option) => option !== "SMS")
@@ -2562,9 +2582,9 @@ const Reports: React.FC = () => {
 
             </Box>
 
-            {/* Componente de selección de fechas */}
+
             <DatePicker
-                //No Fechas Futuras
+
                 maxDate={new Date()}
                 open={datePickerOpen}
                 anchorEl={anchorEl}
@@ -2586,7 +2606,7 @@ const Reports: React.FC = () => {
     );
 };
 
-// Estilo para los botones de filtros
+
 const buttonStyle = {
     background: '#F6F6F6',
     border: '1px solid #C6BFC2',
