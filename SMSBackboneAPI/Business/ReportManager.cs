@@ -366,6 +366,7 @@ namespace Business
 
                 case "testsms":
                 case "test sms":
+                case "prueba sms":
                 case "test":
                     var testSmsRequest = new TestSmsReportRequest
                     {
@@ -391,7 +392,7 @@ namespace Business
                 "mensajes enviados" => "Reporte de mensajes enviados",
                 "mensajes no enviados" => "Reporte de mensajes no enviados",
                 "mensajes rechazados" => "Reporte de mensajes rechazados",
-                "testsms" or "test sms" or "test" => "Reporte de SMS de prueba",
+                "testsms" or "test sms" or "prueba sms" or "test" => "Reporte de SMS de prueba",
                 "clients" => "Reporte de clientes",
                 "reportesadmin" => pageOrigin switch
                 {

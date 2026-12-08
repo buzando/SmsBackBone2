@@ -325,12 +325,18 @@ const Reports: React.FC = () => {
     };
 
     useEffect(() => {
-        handleReport(selectedDates!);
+        if (selectedDates?.start && selectedDates?.end) {
+            handleReport(selectedDates);
+        }
     }, [currentPage]);
 
 
 
     const handleReport = async (dates?: DateRangeType) => {
+        if (!dates?.start || !dates?.end) {
+            return;
+        }
+
         const selectedRoom = localStorage.getItem("selectedRoom");
         if (!selectedRoom) {
             console.error("No se encontró la sala seleccionada.");
@@ -341,12 +347,36 @@ const Reports: React.FC = () => {
 
         setLoading(true);
         try {
+            if (selectedSmsOption === "Prueba SMS") {
+                const payload = {
+                    roomId,
+                    startDate: formatDateToLocalString(dates.start),
+                    endDate: formatDateToLocalString(dates.end),
+                    userIds: selectedUsers.length ? selectedUsers.map(u => u.id) : null,
+                    page: currentPage + 1
+                };
+
+                const response = await axios.post(
+                    `${import.meta.env.VITE_API_GET_TESTSMS_REPORT}`,
+                    payload
+                );
+
+                if (response.data) {
+                    settotalCount(response.data.totalCount || 0);
+                    settotalXPage(response.data.totalXPage || 50);
+                    setReportDataTestSms(response.data.testSmsReportList || []);
+                } else {
+                    setReportDataTestSms(null);
+                }
+                return;
+            }
+
             const payload = {
                 ReportType: selectedSmsOption,
                 SubType: "",
                 RoomId: roomId,
-                StartDate: formatDateToLocalString(dates!.start),
-                EndDate: formatDateToLocalString(dates!.end),
+                StartDate: formatDateToLocalString(dates.start),
+                EndDate: formatDateToLocalString(dates.end),
                 CampaignIds: selectedCampaigns.length ? selectedCampaigns.map(c => c.id) : null,
                 UserIds: selectedUsers.length ? selectedUsers.map(u => u.id) : null,
                 Page: currentPage + 1
@@ -557,8 +587,8 @@ const Reports: React.FC = () => {
                 RoomId: roomId,
                 StartDate: formatDateToLocalString(selectedDates!.start),
                 EndDate: formatDateToLocalString(selectedDates!.end),
-                CampaignIds: selectedCampaigns.length ? selectedCampaigns : null,
-                UserIds: selectedUsers.length ? selectedUsers : null,
+                CampaignIds: selectedCampaigns.length ? selectedCampaigns.map(c => c.id) : null,
+                UserIds: selectedUsers.length ? selectedUsers.map(u => u.id) : null,
                 PageOrigin: "Reportes"
             };
 
@@ -593,8 +623,10 @@ const Reports: React.FC = () => {
 
         setSelectedCampaigns([]);
         setSelectedUsers([]);
+        setCurrentPage(0);
 
         setReportData(undefined);
+        setReportDataTestSms(undefined);
         setReportDatasms(undefined);
     }, [selectedSmsOption]);
 
@@ -611,7 +643,10 @@ const Reports: React.FC = () => {
         }
     };
 
-    const hasData = Array.isArray(reportData) && reportData.length > 0;
+    const hasData =
+        selectedSmsOption === "Prueba SMS"
+            ? Array.isArray(reportDataTestSms) && reportDataTestSms.length > 0
+            : Array.isArray(reportData) && reportData.length > 0;
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -787,7 +822,7 @@ const Reports: React.FC = () => {
                     </Button>
 
                     <>
-                        <Button disabled={selectedSmsOption === "SMS"} variant="outlined" sx={buttonStyle} onClick={handleCampaignClick}>
+                        <Button disabled={selectedSmsOption === "SMS" || selectedSmsOption === "Prueba SMS"} variant="outlined" sx={buttonStyle} onClick={handleCampaignClick}>
                             {selectedCampaigns.length > 0
                                 ? `${selectedCampaigns.length} campaña${selectedCampaigns.length > 1 ? 's' : ''}`
                                 : 'CAMPAÑA'}
@@ -1420,7 +1455,7 @@ const Reports: React.FC = () => {
       }
     `}</style>
                     </Box>
-                ) : (reportData === undefined && reportDatasms === undefined) ? (
+                ) : (reportData === undefined && reportDatasms === undefined && reportDataTestSms === undefined) ? (
 
                     <Box>
                         <Box
@@ -1446,7 +1481,7 @@ const Reports: React.FC = () => {
                                     fontSize: '14px'
                                 }}>
                                     {
-                                        selectedSmsOption === 'Global'
+                                        selectedSmsOption === 'Global' || selectedSmsOption === 'Prueba SMS'
                                             ? 'Selecciona un rango para comenzar'
                                             : 'Seleccione un canal del menú superior para comenzar.'
                                     }
@@ -1455,7 +1490,7 @@ const Reports: React.FC = () => {
 
                         </Box>
                     </Box>
-                ) : (reportData === null && reportDatasms === undefined) ? (
+                ) : (reportData === null && reportDatasms === undefined && reportDataTestSms === undefined) ? (
 
                     <Box
                         sx={{
@@ -1810,6 +1845,141 @@ const Reports: React.FC = () => {
                                     ))}
                                 </tbody>
                             )}
+                        </table>
+                    </Box>
+                ) : (
+                    <Box
+                        sx={{
+                            width: '100%',
+                            backgroundColor: '#FFFFFF',
+                            borderRadius: '8px',
+                            height: '525px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxShadow: '0px 1px 4px rgba(0, 0, 0, 0.1)',
+                            mt: 3,
+                        }}
+                    >
+                        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                            <img src={boxopen} alt="No results" style={{ width: 240 }} />
+                            <Typography
+                                sx={{
+                                    textAlign: 'center',
+                                    fontFamily: 'Poppins, sans-serif',
+                                    fontSize: '14px',
+                                    fontWeight: '500',
+                                    lineHeight: '18px',
+                                    color: '#7B354D',
+                                    marginTop: '10px'
+                                }}
+                            >
+                                No se encontraron resultados.
+                            </Typography>
+                        </Box>
+                    </Box>
+                )
+                ) : selectedSmsOption === "Prueba SMS" ? (hasData ? (
+                    <Box
+                        ref={tableRef}
+                        sx={{
+                            backgroundColor: '#fff',
+                            borderRadius: '8px',
+                            boxShadow: '0px 1px 4px rgba(0, 0, 0, 0.1)',
+                            overflowX: 'auto',
+                            overflowY: 'auto',
+                            height: "490px",
+                            mt: 3.6
+                        }}
+                    >
+                        <table style={{
+                            width: '100%', minWidth: '1080px',
+                            borderCollapse: 'collapse',
+                            fontFamily: 'Poppins',
+                        }}>
+                            <thead>
+                                <tr style={{ borderBottom: '1px solid #E6E4E4' }}>
+                                    <th style={{ padding: '8px 16px', fontWeight: 500, whiteSpace: "nowrap", position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, textAlign: 'left' }}>
+                                        Fecha
+                                    </th>
+                                    <th style={{ padding: '0 16px', fontWeight: 500, whiteSpace: "nowrap", position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, textAlign: 'left' }}>
+                                        Teléfono
+                                    </th>
+                                    <th style={{ padding: '0 16px', fontWeight: 500, whiteSpace: "nowrap", position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, textAlign: 'left' }}>
+                                        Tipo envío
+                                    </th>
+                                    <th style={{ padding: '0 16px', fontWeight: 500, whiteSpace: "nowrap", position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, textAlign: 'left' }}>
+                                        Usuario
+                                    </th>
+                                    <th style={{ padding: '0 16px', fontWeight: 500, whiteSpace: "nowrap", position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, textAlign: 'left' }}>
+                                        Correo electrónico
+                                    </th>
+                                    <th style={{ padding: '0 16px', fontWeight: 500, whiteSpace: "nowrap", position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, textAlign: 'left' }}>
+                                        ID Plantilla
+                                    </th>
+                                    <th style={{ padding: '0 16px', fontWeight: 500, whiteSpace: "nowrap", position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, textAlign: 'left' }}>
+                                        Mensaje
+                                    </th>
+                                    <th style={{ padding: '0 16px', fontWeight: 500, whiteSpace: "nowrap", position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, textAlign: 'left' }}>
+                                        Estado
+                                    </th>
+                                    <th style={{ padding: '0 16px', fontWeight: 500, whiteSpace: "nowrap", position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, textAlign: 'left' }}>
+                                        Respuesta
+                                    </th>
+                                    <th style={{ padding: '0 16px', fontWeight: 500, whiteSpace: "nowrap", position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, textAlign: 'left' }}>
+                                        ID Backbone
+                                    </th>
+                                    <th style={{ padding: '0 16px', fontWeight: 500, whiteSpace: "nowrap", position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, textAlign: 'center' }}>
+                                        Concatenado
+                                    </th>
+                                    <th style={{ padding: '0 16px', fontWeight: 500, whiteSpace: "nowrap", position: 'sticky', top: 0, backgroundColor: '#FFFFFF', zIndex: 6, textAlign: 'center' }}>
+                                        Caracteres especiales
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {(reportDataTestSms ?? []).map((item) => (
+                                    <tr key={item.id} style={{ borderTop: '1px solid #E0E0E0', borderBottom: '1px solid #E0E0E0', height: '50px' }}>
+                                        <td style={cellStyle}>
+                                            {item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}
+                                        </td>
+                                        <td style={cellStyle}>
+                                            {item.toNumber}
+                                        </td>
+                                        <td style={cellStyle}>
+                                            {item.fromNumber || '-'}
+                                        </td>
+                                        <td style={cellStyle}>
+                                            {item.userName || '-'}
+                                        </td>
+                                        <td style={cellStyle}>
+                                            {item.userEmail || '-'}
+                                        </td>
+                                        <td style={cellStyle}>
+                                            {item.templateId ?? 'N/A'}
+                                        </td>
+                                        <td style={{ ...cellStyle, maxWidth: '280px' }} title={item.message || ''}>
+                                            {item.message || ''}
+                                        </td>
+                                        <td style={cellStyle}>
+                                            {item.status}
+                                        </td>
+                                        <td style={{ ...cellStyle, maxWidth: '220px' }} title={item.responseMessage || ''}>
+                                            {item.responseMessage || '-'}
+                                        </td>
+                                        <td style={cellStyle}>
+                                            {item.idBackBone || '-'}
+                                        </td>
+                                        <td style={{ ...cellStyle, textAlign: 'center' }}>
+                                            {item.concatenated ? 'Sí' : 'No'}
+                                        </td>
+                                        <td style={{ ...cellStyle, textAlign: 'center' }}>
+                                            {item.specialCharacters ? 'Sí' : 'No'}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
                         </table>
                     </Box>
                 ) : (
